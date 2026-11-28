@@ -2,6 +2,8 @@
 
 FastRD 的科研工作台与应用入口。React 前端（独立 npm workspace）和 Go 后端独立组织；生产运行只需要 Go 编译后的程序与前端静态文件。
 
+跨产品重构、产品化与上线进度统一记录在 [Harness 与五产品工作清单](docs/harness-product-worklist.md)，覆盖 FastPPT、FastFigure、FastWrite、FastHarness、AgentHost 及必要配套服务。
+
 ## 目录
 
 ```text
