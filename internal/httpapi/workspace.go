@@ -35,6 +35,11 @@ func (a *Server) workspaceRoutes() {
 					return fail(503, "应用入口尚未配置")
 				}
 				w.Header().Set("Cache-Control", "no-store")
+				if a.token(r) != "" {
+					if p, err := a.member(r, false); err == nil {
+						a.reportActivity(p, "launcher", "app_launches", 1, app.ID)
+					}
+				}
 				http.Redirect(w, r, app.Target, 302)
 				return nil
 			}

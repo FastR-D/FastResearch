@@ -96,6 +96,7 @@ func (a *Server) workflowRoutes() {
 		if e = a.Store.UpdateContent(p.Account.ID, func(c store.Object) error { c["workflow"] = v; return nil }); e != nil {
 			return e
 		}
+		a.reportActivity(p, "workflow", "workflow_updates", 1, store.String(v["id"]))
 		write(w, 201, store.Object{"workflow": workflowView(v)})
 		return nil
 	})

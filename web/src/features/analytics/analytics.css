@@ -1,0 +1,16 @@
+.analytics-dashboard { min-width: 0; position: relative; }
+.analytics-muted { color: var(--fastui-secondary); }
+.analytics-chart { display: block; width: 100%; height: auto; min-height: 160px; }
+.analytics-chart text { fill: var(--fastui-secondary); font: 12px var(--fastui-font); }
+.analytics-gridline { stroke: var(--fastui-border); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.analytics-bar { fill: var(--fastui-primary); }
+.analytics-chart g[tabindex]:hover .analytics-bar, .analytics-chart g[tabindex]:focus .analytics-bar { fill: var(--fastui-text); }
+.analytics-chart g[tabindex]:focus { outline: 2px solid var(--fastui-primary); }
+.analytics-modules { border-top: 1px solid var(--fastui-border); padding-top: 12px; }
+.analytics-modules summary { cursor: pointer; color: var(--fastui-secondary); }
+.analytics-table { width: 100%; border-collapse: collapse; text-align: left; }
+.analytics-table th, .analytics-table td { padding: 14px 20px; border-bottom: 1px solid var(--fastui-border); font-variant-numeric: tabular-nums; }
+.analytics-table thead { color: var(--fastui-secondary); background: var(--fastui-page); font-size: 12px; }
+.analytics-table tbody th { overflow-wrap: anywhere; font-weight: 500; }
+.analytics-events { max-height: 440px; overflow-y: auto; overflow-wrap: anywhere; }
+.analytics-events li + li { border-top: 1px solid var(--fastui-border); }

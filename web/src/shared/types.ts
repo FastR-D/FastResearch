@@ -8,7 +8,7 @@ export type MemberSession = BearerSession & { person: string; keyId: string; exp
 export type PersonalKey = { id: string; person: string; keyPreview: string; active: boolean; createdAt?: string; expiresAt?: string | null }
 export type InsightItem = { id: string; title: string; summary?: string; url?: string; source?: string; direction?: string; authors?: string; venue?: string; receivedAt?: string }
 export type TaskStatus = 'pending' | 'active' | 'done'
-export type WorkspaceView = 'status' | 'today' | 'workflow' | 'insight' | 'team' | 'routing' | 'admin'
+export type WorkspaceView = 'analytics' | 'status' | 'today' | 'workflow' | 'insight' | 'team' | 'routing' | 'admin'
 export type WorkflowTask = { id: string; module: WorkflowModule; title: string; description: string; status: TaskStatus; completedAt?: string | null }
 export type Workflow = { id: string; title: string; source?: string; receivedAt?: string; currentIndex: number; doneCount: number; total: number; completed: boolean; currentTask?: WorkflowTask | null; tasks: WorkflowTask[] }
 export type AppTaskItem = { id: string; taskId?: string | null; kind?: string; title: string; commitment?: string; minimumAction?: string; status: string; completionType?: string; completionSummary?: string; targetMinutes?: number; position?: number; workspace?: { system: string; label: string; url?: string } | null }
@@ -19,3 +19,21 @@ export type WorkspaceApp = { id: string; name?: string; configured: boolean; aut
 export type RosterOwner = { id: string; name: string; feishu_open_id?: string; receiver_ref?: string }
 export type RosterDirection = { id: string; name: string; priority?: number; keywords: string[]; owners: RosterOwner[] }
 export type FastInsightRoster = { keywords: string[]; members: RosterOwner[]; directions: RosterDirection[]; default_owner?: RosterOwner }
+
+export type AnalyticsMetrics = {
+  duration_seconds: number; papers_read: number; edits_count: number; ai_runs: number
+  exports_count: number; comments_count: number; total_events: number
+}
+export type AnalyticsApp = AnalyticsMetrics & {
+  client_id: string; name: string; active_users: number; last_sync_at: string | null
+  custom_metrics?: Record<string, number>; modules: (AnalyticsMetrics & { module: string })[]
+}
+export type AnalyticsOverview = {
+  range: string
+  summary: { total_duration_seconds: number; total_papers_read: number; total_edits: number; total_ai_runs: number; total_exports: number; total_comments: number; total_events: number }
+  by_app: AnalyticsApp[]
+  daily_series: (AnalyticsMetrics & { day: string })[]
+  top_users: (AnalyticsMetrics & { subject: string; name: string; email: string; active_apps: number })[]
+  recent_events: { id: string; app_name: string; client_id: string; name: string; subject: string; module: string; metric_type: string; value: number; unit: string; occurred_at: string }[]
+}
+export type AnalyticsResponse = { configured: boolean; scope: 'me' | 'all'; canViewAll: boolean; overview?: AnalyticsOverview }

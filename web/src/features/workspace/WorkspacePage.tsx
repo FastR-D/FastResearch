@@ -1,9 +1,10 @@
+import { AnalyticsDashboard } from '../analytics/AnalyticsDashboard'
 import { StatusDashboard } from '../status/StatusDashboard'
 import { AccountMenu } from '../../shared/ui/AccountMenu'
 import { AppActivityPanel } from './AppActivityPanel'
 import { Alert, Badge, Button, Card, CardBody, Dialog, Divider, PanelHeader, Toolbar } from '@fastrd/ui-react'
-import { Activity,CalendarCheck,Inbox,LogIn,LogOut,Menu,Moon,Settings2,ShieldCheck,Sunrise,UsersRound,X } from 'lucide-react'
-import { Fragment,useCallback,useEffect,useMemo,useState } from 'react'
+import { Activity,BarChart3,CalendarCheck,Inbox,LogIn,LogOut,Menu,Moon,Settings2,ShieldCheck,Sunrise,UsersRound,X } from 'lucide-react'
+import { Fragment,useCallback,useEffect,useMemo,useRef,useState } from 'react'
 import { APIError,apiUrl,request } from '../../shared/api/client'
 import { renewCASIfNeeded, renewCASLogin } from '../../shared/auth/cas-renewal'
 import { useColorMode } from '../../shared/auth/color-mode'
@@ -25,7 +26,7 @@ const desktopViewport = '(min-width: 768px)'
 
 function readWorkspaceView(): WorkspaceView {
   const view = new URLSearchParams(window.location.search).get('view')
-  return view === 'status' || view === 'today' || view === 'insight' || view === 'team' || view === 'routing' || view === 'admin' ? view : 'workflow'
+  return view === 'analytics' || view === 'status' || view === 'today' || view === 'insight' || view === 'team' || view === 'routing' || view === 'admin' ? view : 'workflow'
 }
 
 function readKey(memberKeyId: string) {
@@ -163,6 +164,30 @@ function WorkspacePage() {
     }
   }, [member, setMember, casEnabled])
 
+
+  const activityModule = useRef('workspace')
+  useEffect(() => {
+    activityModule.current = workspaceView === 'workflow' ? selectedModule : workspaceView || 'workspace'
+  }, [workspaceView, selectedModule])
+  useEffect(() => {
+    if (!member) return
+    let timer = 0
+    const restart = () => {
+      window.clearInterval(timer)
+      if (document.visibilityState !== 'visible') return
+      timer = window.setInterval(() => {
+        if (document.visibilityState !== 'visible') return
+        void request('/api/telemetry/activity', {
+          method: 'POST',
+          body: JSON.stringify({ module: activityModule.current, metric_type: 'active_seconds', value: 60 }),
+        }, member).catch(() => { /* Telemetry does not interrupt workspace activity. */ })
+      }, 60_000)
+    }
+    restart()
+    document.addEventListener('visibilitychange', restart)
+    return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', restart) }
+  }, [member])
+
   const navigateWorkspace = (view: WorkspaceView, tool = selectedModule) => {
     setWorkspaceView(view)
     setSelectedModule(tool)
@@ -247,6 +272,7 @@ function WorkspacePage() {
     { view: 'insight', label: t('workspace.insightLabel'), Icon: Inbox },
     { view: 'team', label: t('team.label'), Icon: UsersRound },
     { view: 'status', label: t('status.title'), Icon: Activity },
+    { view: 'analytics', label: t('analytics.title'), Icon: BarChart3 },
   ] as const
   const administrationViews = [
     { view: 'routing', label: t('workspace.routing'), Icon: Settings2 },
@@ -353,6 +379,7 @@ function WorkspacePage() {
               {app?.capabilities?.includes('activity') && <AppActivityPanel appId={selectedModule} name={product.name} member={member} onLogin={login} />}
             </Fragment> : <>
               {workspaceView === 'status' && <StatusDashboard />}
+              {workspaceView === 'analytics' && <AnalyticsDashboard member={member} onLogin={login} />}
               {workspaceView === 'today' && <AppTasksPanel app={taskApp} catalogLoading={appCatalog === null && !catalogError} member={member} onUnlock={login} t={t} />}
               {workspaceView === 'insight' && <InsightMailbox member={member} items={insightItems} selectedId={selectedInsight} readIds={readIds} onSelect={markRead} onUnlock={login} onOpenFastRead={() => openEntry(entries['fast-read'])} t={t} />}
               {workspaceView === 'team' && <TeamProgressPanel members={teamWorkflows} currentKeyId={member?.keyId ?? null} loading={teamLoading} desktop={desktop} app={taskApp} t={t} />}

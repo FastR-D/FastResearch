@@ -75,6 +75,7 @@ func run() error {
 		write.Key = os.Getenv("FASTWRITE_API_KEY")
 	}
 	app := httpapi.New(c, s, cas, wf, write)
+	defer app.Telemetry.Close()
 	activityProvider := workspaceProvider
 	if activityProvider == nil {
 		activityProvider = writeProvider
