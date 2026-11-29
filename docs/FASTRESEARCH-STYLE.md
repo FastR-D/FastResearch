@@ -4,7 +4,7 @@
 
 - `/`：FastResearch 总产品页。即使已有成员会话，也默认展示产品内容。
 - `/intro/news`、`/intro/read`、`/intro/write`、`/intro/ppt`、`/intro/lab`、`/intro/task`、`/intro/insight`、`/intro/figure`、`/intro/cas`、`/intro/ui`：各应用介绍。路径使用不带 fast 的短名称。
-- `/workspace`：左侧工具导航，右侧在未登录或工具未部署时展示简介、能力要点、进入按钮与介绍页链接；已登录且工具已部署时只展示跳转按钮和联动信息。今日任务、信箱、团队进度与管理功能放入侧栏，移除 footer。
+- `/workspace`：左侧工具导航，右侧在未登录或工具未部署时展示简介、进入按钮与部署状态；已登录且工具已部署时只展示跳转按钮和联动信息。今日任务、信箱、团队进度与管理功能放入侧栏，移除 footer。
 - `/intro` 兼容跳回 `/`，旧 `/fastppt` 页面跳转至 `/intro/ppt`；旧图片资产仍可访问。
 - 根路径的 FastCAS 回调、FastTask 登录参数与既有工作台锚点继续进入 `/workspace`。不迁移到 console。
 
@@ -14,14 +14,14 @@
 
 ## 视觉与交互
 
-设计沿用 [UI UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) 的可访问性、React 与滚动建议，并以用户指定的蓝色节点路线为核心。产品页底层使用 FastUI 0.3.0 的颜色、主题和控件。Workspace 各部分完全采用 FastUI 组件和官方样式类，删除专用 CSS、内联样式及自定义视觉覆盖；只用标准 UnoCSS 工具类组织响应式布局，详见 `web/src/FASTUI.md`。
+设计沿用 [UI UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) 的可访问性、React 与滚动建议，并以用户指定的蓝色节点路线为核心。产品页底层使用 FastUI 0.5.0 的颜色、主题和控件。按 [HeroUI 设计原则](https://heroui.com/en/docs/react/getting-started/design-principles) 组织语义表面、内容与操作层级，运行时继续使用 FastUI。Workspace 保持现有工具页，不增加总览页；侧栏按钮参考 FastNews，局部样式复用 FastUI 的亮暗 token，其他布局使用 UnoCSS，详见 `web/src/FASTUI.md`。
 
 - 一条蓝色缓弯曲线贯穿整个屏幕，每屏仅保留一段主路线。屏间连线放在视口外，避免重复线条。光点沿连续路线与切屏同步移动，节点对应当前章节。
 - 右侧章节导航沿纵向节点推进；章节名称与位置不只依赖颜色表达。
 - 产品总页六屏：起点、发现、研读、表达、推进、开始。各应用四屏：概览、能力、路径、开始。
 - 滚轮、触控滑动和 PageUp / PageDown 每次推进或后退一屏。专用控制器拦截惯性尾段，不累计跳屏；一屏为 Sticky 顶栏下方的完整可视区域。普通切屏约 620ms，使用平缓的正弦缓动。Home / End 和章节链接可直达。
 - 产品页和工作台使用通栏 Sticky 顶栏，高约 54–56px，无外圆角、外阴影或悬浮间距；内部内容居中排列。
-- Workspace 顶栏仅放了解 FastResearch、登录或头像姓名与退出、CAS 认证和主题图标；移动端侧栏由菜单展开。工具标题与进入按钮并排，统计块左侧为标签、右侧为大号粗体蓝色数字。工具选择使用 `?tool=fast-read` 等参数，辅助页面使用 `?view=today|insight|team`，支持刷新与浏览器返回。工作台参考 FastWrite 使用占满视口的布局，侧栏填满顶栏下方高度，主内容与侧栏各自普通滚动；导航至少 44px 行高，正文 14px，并增加卡片与列表间距。模态框标题栏保持紧凑。
+- Workspace 顶栏放产品介绍链接、登录或账号菜单和主题图标；账号菜单提供 CAS 认证与退出。访客点击登录直接跳转 CAS，并通过 next 保留当前工具或辅助页面；移动端侧栏由菜单展开。工具标题与进入按钮并排，统计块左侧为标签、右侧为大号粗体蓝色数字。工具选择使用 `?tool=fast-read` 等参数，辅助页面使用 `?view=today|insight|team`，支持刷新与浏览器返回。工作台参考 FastWrite 使用占满视口的布局，侧栏填满顶栏下方高度，主内容与侧栏各自普通滚动；导航至少 44px 行高，正文 14px，并增加卡片与列表间距。模态框标题栏保持紧凑。
 - 产品目录、应用菜单与工作台“了解应用”入口形成互相可达的页面体系。产品 CTA 进入对应工具或工作台，外部工具是否可用由部署配置决定。
 - 文字区域下方使用带柔和渐隐的模糊遮挡，降低线路干扰；不使用文字发光，尤其主按钮保持清晰。图片使用真实脱敏界面或案例；没有截图的应用使用连续路线与步骤图示，不冒充运行数据。
 
@@ -33,7 +33,7 @@
 
 `GET /api/workspace/apps` 返回应用入口状态；`GET /api/workspace/apps/{id}/launch` 仅跳转到服务端登记的目标，不接受用户传入跳转地址，不生成或转发 Research 票据。FastNews、FastRead、FastWrite 使用各自 `/api/auth/fastcas/login`，FastTask 使用 `/api/v1/auth/fastcas/login`，由子应用与 CAS 完成认证并签发自己的会话。已有 CAS 会话时可复用认证；子应用仍须配置 CAS，并按自身规则关联账号。
 
-浏览器地址优先读取 `*_PUBLIC_URL`，随后使用对应 `VITE_*` 地址和服务地址；具体配置见 `.env.example`。FastPPT 本地工作台和 FastLab 设备关联保留直接入口。未来部署支持浏览器 CAS 登录时，可配置精确 `*_CAS_LOGIN_URL`；非法配置禁用进入按钮。未配置应用入口时显示说明。
+浏览器地址优先读取 `*_PUBLIC_URL`，随后使用对应 `VITE_*` 地址和服务地址；具体配置见 `.env.example`。FastPPT 与 FastFigure 使用服务端登记的 CAS 入口，FastLab 设备关联保留直接入口。可配置精确 `*_CAS_LOGIN_URL`；非法配置禁用进入按钮。未配置应用入口时显示说明。
 
 顶栏退出会调用 `/api/content/logout` 撤销当前 FastResearch 会话。CAS 账号认证继续要求原 Key 证明，保留独立的登录开关、关联开关和解绑流程。
 
@@ -41,9 +41,9 @@
 
 `npm run build`、`npm run lint`、`npm test`。
 
-启动构建后的服务后，执行 `FASTRESEARCH_CHECK_URL=http://127.0.0.1:8787 npm run test:fastui`，覆盖深浅色、320/390/768/1024/1440px、管理员入口与原生 Dialog 关闭及焦点恢复。
+启动构建后的服务后，执行 `FASTRESEARCH_CHECK_URL=http://127.0.0.1:8787 npm run test:fastui`，覆盖深浅色、320/390/768/1024/1440px、管理员入口与移动侧栏关闭及焦点恢复。
 
-`FASTRESEARCH_CHECK_URL=http://127.0.0.1:8787 npm run test:workspace` 使用确定性 API fixture，覆盖深浅色、四视口、五个工具、URL 与浏览器返回、任务进度、信箱切换与已读记录、团队与空状态、管理员长列表、分发名册编辑与带 revision 的保存请求，并验证侧栏全高、独立滚动、导航密度、模态框标题高度及登录/部署组合下的宣传内容显示。截图位于 `test-results/workspace-refactor/`。
+`FASTRESEARCH_CHECK_URL=http://127.0.0.1:8787 npm run test:workspace` 使用确定性 API fixture，覆盖深浅色、四视口、六个工具（含 FastFigure）、URL 与浏览器返回、任务进度、信箱切换与已读记录、团队与空状态、管理员长列表、分发名册编辑与带 revision 的保存请求，并验证侧栏全高、独立滚动、导航密度、模态框标题高度及登录/部署组合下的宣传内容显示。截图位于 `test-results/workspace-refactor/`。
 
 `npm run test:activity` 使用隔离服务验证真实个人 Key 登录，以及三个应用的 active/missing/unavailable 动态状态。浏览器可通过 `EDGE_PATH` 指定；工作台截图目录可通过 `FASTRESEARCH_CHECK_OUTPUT` 指定。
 

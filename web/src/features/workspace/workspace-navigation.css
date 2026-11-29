@@ -1,0 +1,33 @@
+/* FastNews navigation geometry; FastUI remains the control and color source. */
+.research-nav-button.fastui-button {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 44px;
+  height: auto;
+  padding: 11px 14px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  color: var(--fastui-secondary);
+  background: transparent;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+  text-align: left;
+  white-space: normal;
+  box-shadow: none;
+}
+.research-nav-button.fastui-button:hover { background: var(--fastui-hover); }
+.research-nav-button.fastui-button[aria-pressed='true'] {
+  background: var(--fastui-selected);
+  color: var(--fastui-selected-text);
+  font-weight: 600;
+  box-shadow: none;
+}
+.research-nav-button.fastui-button:focus-visible {
+  outline: 2px solid var(--fastui-focus);
+  outline-offset: 2px;
+}
+.research-nav-button svg { flex-shrink: 0; }
+@media (forced-colors: active) {
+  .research-nav-button.fastui-button[aria-pressed='true'] { outline: 2px solid Highlight; outline-offset: -2px; }
+}

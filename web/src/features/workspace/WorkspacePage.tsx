@@ -13,7 +13,7 @@ import { BrandLink } from '../../shared/ui/BrandLink'
 import { AdminPanel } from '../admin/AdminPanel'
 import { FastInsightRosterEditor } from '../admin/FastInsightRosterEditor'
 import { FastCASDialog } from '../auth/FastCASDialog'
-import { LoginDialog } from '../auth/LoginDialog'
+import './workspace-navigation.css'
 import { useIdentity } from '../auth/use-identity'
 import { InsightMailbox } from '../insight/InsightMailbox'
 import { TeamProgressPanel } from '../team/TeamProgressPanel'
@@ -41,7 +41,6 @@ function saveReadKey(memberKeyId: string, ids: Set<string>) {
 
 function WorkspacePage() {
   const { dark, toggle: toggleColorMode } = useColorMode()
-  const [loginOpen, setLoginOpen] = useState(false)
   const [casOpen, setCasOpen] = useState(false)
   const [insightItems, setInsightItems] = useState<InsightItem[]>([])
   const [selectedInsight, setSelectedInsight] = useState<string | null>(null)
@@ -198,6 +197,12 @@ function WorkspacePage() {
     finally { setLoggingOut(false) }
   }
 
+  const loginHref = apiUrl(`/api/auth/fastcas/login?${new URLSearchParams({ next: window.location.pathname + window.location.search })}`)
+  const login = () => {
+    if (!casEnabled) { setToast(t('auth.casNotEnabled')); return }
+    window.location.assign(loginHref)
+  }
+
   const openInNewTab = (url: string, popup?: Window | null) => {
     if (popup && !popup.closed) {
       popup.opener = null
@@ -249,27 +254,27 @@ function WorkspacePage() {
   const navigation = (
     <div className="flex flex-col flex-1 gap-6 px-3 pt-5 pb-4">
       <div>
-        <div className="flex items-center justify-between px-3 mb-3"><h2 className="fastui-heading">{t('workspace.workflow')}</h2><Badge>{MODULE_HUB_ORDER.length}</Badge></div>
+        <div className="flex items-center justify-between px-3 mb-3"><h2 className="text-xs font-medium text-[var(--fastui-secondary)]">{t('workspace.workflow')}</h2><Badge>{MODULE_HUB_ORDER.length}</Badge></div>
         <nav className="grid gap-1" aria-label={t('workspace.workflow')}>
           {MODULE_HUB_ORDER.map(id => {
             const entry = entries[id]
             const Icon = entry.Icon
             const active = workspaceView === 'workflow' && selectedModule === id
-            return <Button variant="navigation" size="md" key={id} aria-pressed={active} aria-current={active ? 'page' : undefined} onClick={() => navigateWorkspace('workflow', id)}><span className="flex w-full items-center gap-3 px-2 text-sm"><Icon size={18} />{entry.name}</span></Button>
+            return <Button variant="navigation" size="md" className="research-nav-button" key={id} aria-pressed={active} aria-current={active ? 'page' : undefined} onClick={() => navigateWorkspace('workflow', id)}><span className="flex w-full items-center gap-2 text-sm"><Icon size={16} />{entry.name}</span></Button>
           })}
         </nav>
       </div>
       <div>
-        <h2 className="fastui-heading px-3 mb-3">{t('workspace.personalAndTeam')}</h2>
+        <h2 className="px-3 mb-2 text-xs font-medium text-[var(--fastui-secondary)]">{t('workspace.personalAndTeam')}</h2>
         <nav className="grid gap-1" aria-label={t('workspace.personalAndTeam')}>
-          {auxiliaryViews.map(({ view, label, Icon }) => <Button variant="navigation" size="md" key={view} aria-pressed={workspaceView === view} aria-current={workspaceView === view ? 'page' : undefined} onClick={() => navigateWorkspace(view)}><span className="flex w-full items-center gap-3 px-2 text-sm"><Icon size={18} className="shrink-0" /><span>{label}</span>{view === 'insight' && member && insightItems.some(item => !readIds.has(item.id)) && <Badge className="ml-auto">{insightItems.filter(item => !readIds.has(item.id)).length}</Badge>}</span></Button>)}
+          {auxiliaryViews.map(({ view, label, Icon }) => <Button variant="navigation" size="md" className="research-nav-button" key={view} aria-pressed={workspaceView === view} aria-current={workspaceView === view ? 'page' : undefined} onClick={() => navigateWorkspace(view)}><span className="flex w-full items-center gap-2 text-sm"><Icon size={16} className="shrink-0" /><span>{label}</span>{view === 'insight' && member && insightItems.some(item => !readIds.has(item.id)) && <Badge className="ml-auto">{insightItems.filter(item => !readIds.has(item.id)).length}</Badge>}</span></Button>)}
         </nav>
       </div>
       <div className="mt-auto pt-4 grid gap-2">
         <Divider />
         {administrationViews.filter(item => item.view === 'admin' || session).map(({ view, label, Icon }) => (
-          <Button key={view} variant="navigation" size="md" aria-pressed={workspaceView === view} aria-current={workspaceView === view ? 'page' : undefined} onClick={() => navigateWorkspace(view)}>
-            <span className="flex w-full items-center gap-3 px-2 text-sm"><Icon size={18} className="shrink-0" />{label}</span>
+          <Button key={view} variant="navigation" size="md" className="research-nav-button" aria-pressed={workspaceView === view} aria-current={workspaceView === view ? 'page' : undefined} onClick={() => navigateWorkspace(view)}>
+            <span className="flex w-full items-center gap-2 text-sm"><Icon size={16} className="shrink-0" />{label}</span>
           </Button>
         ))}
       </div>
@@ -289,7 +294,7 @@ function WorkspacePage() {
                 { label: t('auth.certification'), icon: <ShieldCheck size={18} />, onSelect: () => { if (casEnabled) setCasOpen(true); else setToast(t('auth.casNotEnabled')) } },
                 { label: t('auth.logout'), icon: <LogOut size={18} />, danger: true, disabled: loggingOut, onSelect: () => void logout() },
               ]} />
-            </> : <Button variant="quiet" onClick={() => setLoginOpen(true)}><LogIn size={18} />{t('auth.login')}</Button>}
+            </> : <Button variant="quiet" onClick={login}><LogIn size={18} />{t('auth.login')}</Button>}
             <Button variant="icon" onClick={toggleColorMode} aria-label={dark ? t('theme.light') : t('theme.dark')}>{dark ? <Sunrise size={18} /> : <Moon size={18} />}</Button>
           </nav>
         </Toolbar>
@@ -343,10 +348,10 @@ function WorkspacePage() {
               )}
               {catalogError && !showOverview && <Alert tone="danger">{t('workspace.catalogFailed')}</Alert>}
               {!showOverview && !app?.capabilities?.includes('activity') && <Card><CardBody className="flex flex-wrap items-center gap-4 p-5 md:p-8"><selectedEntry.Icon size={32} className="text-[var(--fastui-primary)]" aria-hidden="true" /><div className="grid gap-1"><h2 className="fastui-heading text-lg">{t('workspace.ready', { name: product.name })}</h2><p className="text-[var(--fastui-secondary)]">{t('workspace.handoff')}</p></div><Badge tone="success" className="sm:ml-auto">{t('workspace.available')}</Badge></CardBody></Card>}
-              {app?.capabilities?.includes('activity') && <AppActivityPanel appId={selectedModule} name={product.name} member={member} onLogin={() => setLoginOpen(true)} />}
+              {app?.capabilities?.includes('activity') && <AppActivityPanel appId={selectedModule} name={product.name} member={member} onLogin={login} />}
             </Fragment> : <>
-              {workspaceView === 'today' && <AppTasksPanel app={taskApp} catalogLoading={appCatalog === null && !catalogError} member={member} onUnlock={() => setLoginOpen(true)} t={t} />}
-              {workspaceView === 'insight' && <InsightMailbox member={member} items={insightItems} selectedId={selectedInsight} readIds={readIds} onSelect={markRead} onUnlock={() => setLoginOpen(true)} onOpenFastRead={() => openEntry(entries['fast-read'])} t={t} />}
+              {workspaceView === 'today' && <AppTasksPanel app={taskApp} catalogLoading={appCatalog === null && !catalogError} member={member} onUnlock={login} t={t} />}
+              {workspaceView === 'insight' && <InsightMailbox member={member} items={insightItems} selectedId={selectedInsight} readIds={readIds} onSelect={markRead} onUnlock={login} onOpenFastRead={() => openEntry(entries['fast-read'])} t={t} />}
               {workspaceView === 'team' && <TeamProgressPanel members={teamWorkflows} currentKeyId={member?.keyId ?? null} loading={teamLoading} desktop={desktop} app={taskApp} t={t} />}
               {workspaceView === 'routing' &&
                 <FastInsightRosterEditor session={session} onAdminOpen={() => navigateWorkspace('admin')} onSessionExpired={expireAdminSession} onToast={setToast} t={t} />
@@ -361,7 +366,6 @@ function WorkspacePage() {
       </div>
 
       {casOpen && member && <FastCASDialog member={member} onClose={() => setCasOpen(false)} t={t} />}
-      {loginOpen && <LoginDialog onClose={() => setLoginOpen(false)} casAvailable={casEnabled} t={t} />}
       {toast && <div className="fixed bottom-4 right-4 left-4 md:left-auto z-30"><Alert>{toast}</Alert></div>}
     </div>
   )

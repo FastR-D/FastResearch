@@ -16,6 +16,7 @@
     "test:visual": "node scripts/fastui-browser.mjs",
     "test:fastui": "node scripts/fastui-browser.mjs",
     "test:promo": "node scripts/promo-visual-check.mjs",
+    "test:promo-layout": "node scripts/promo-layout-check.mjs",
     "test:journey": "node scripts/journey-browser.mjs",
     "start": "./bin/fastresearch",
     "test:session": "node scripts/session-browser.mjs",
