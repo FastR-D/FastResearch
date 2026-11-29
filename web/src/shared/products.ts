@@ -1,5 +1,5 @@
 import { text as t } from './copy'
-import { BookOpenText,ChartNoAxesCombined,FlaskConical,Inbox,Layers,ListTodo,Microscope,Newspaper,PenLine,Presentation,ShieldCheck,type LucideIcon } from 'lucide-react'
+import { BookOpenText,Bot,ChartNoAxesCombined,FlaskConical,Inbox,Layers,ListTodo,Microscope,Newspaper,PenLine,Presentation,ShieldCheck,type LucideIcon } from 'lucide-react'
 
 export type Product = {
   id: string
@@ -120,6 +120,19 @@ export const products: Product[] = [
       { title: t('products.figure.features.2.title'), body: t('products.figure.features.2.body') },
       { title: t('products.figure.features.3.title'), body: t('products.figure.features.3.body') },
     ], note: t('products.figure.note'),
+  },
+  {
+    id: 'agenthost', name: t('products.agenthost.name'), category: t('products.agenthost.category'), Icon: Bot,
+    title: [t('products.agenthost.title.1'), t('products.agenthost.title.2')],
+    description: t('products.agenthost.description'),
+    promise: t('products.agenthost.promise'),
+    points: [t('products.agenthost.points.1'), t('products.agenthost.points.2'), t('products.agenthost.points.3')], tool: 'agenthost',
+    steps: [t('products.agenthost.steps.1'), t('products.agenthost.steps.2'), t('products.agenthost.steps.3'), t('products.agenthost.steps.4')],
+    features: [
+      { title: t('products.agenthost.features.1.title'), body: t('products.agenthost.features.1.body') },
+      { title: t('products.agenthost.features.2.title'), body: t('products.agenthost.features.2.body') },
+      { title: t('products.agenthost.features.3.title'), body: t('products.agenthost.features.3.body') },
+    ], note: t('products.agenthost.note'),
   },
   {
     id: 'cas', name: t('products.cas.name'), category: t('products.cas.category'), Icon: ShieldCheck,

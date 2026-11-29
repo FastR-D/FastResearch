@@ -54,7 +54,7 @@ try {
     assert.deepEqual(s.errors, [])
     await s.context.close()
   }
-  for (const next of ['/workspace?tool=fast-figure', '/workspace?view=today&app=planner']) {
+  for (const next of ['/workspace?tool=agenthost', '/workspace?tool=fast-figure', '/workspace?view=today&app=planner']) {
     const s = await scenario({ expired: true, next })
     await s.page.getByRole('button', { name: '登录', exact: true }).click()
     await s.page.getByRole('heading', { name: 'CAS renewal', exact: true }).waitFor()
