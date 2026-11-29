@@ -150,3 +150,29 @@
 - FastDeploy：`f9d1cf2` 同步 FastPPT 固定 Bun 1.4.5，纠正默认导出要求服务器 Chromium 的旧说明；53 项测试及 [CI](https://github.com/FastR-D/FastDeploy/actions/runs/46222799635) 通过。FastPPT 的 `FASTDEPLOY_REF` 已指向这一不可变提交，未触发部署。
 - FastPPT：完整 [PR #15](https://github.com/FastR-D/FastPPT/pull/15) 已覆盖旧预览修复，PR #14 已关闭。此次仅推送分支和验证产物，未合并主线或激活生产。
 - FastDeploy：`a196e4c` 清除 FastFigure 已淘汰的 Bun/SQLite 运行说明，最新 [CI](https://github.com/FastR-D/FastDeploy/actions/runs/46223309527) 通过；改动集中于 [草稿 PR #1](https://github.com/FastR-D/FastDeploy/pull/1)。PPT 仍固定引用已验证的运行配置提交 `f9d1cf2`。
+
+## 2026-11-29 标签生产发布
+
+用户已明确授权提交、打标签和真实部署。本节更新当前上线状态；上文“未部署”描述的是历史时点。发布失败的旧标签保留，后续修复使用新标签，不移动已发布引用。
+
+| 项目 | 生产标签 / 提交 | 真实部署证据 |
+| --- | --- | --- |
+| FastPPT | `v2026.11.29-deploy.1` / `2f7e0865` | [Actions 46224843721](https://github.com/FastR-D/FastPPT/actions/runs/46224843721) 成功；`https://ppt.fastrd.io` 上线 |
+| FastFigure | `v2026.11.29-deploy.2` / `cb7a739` | [Actions 46226413800](https://github.com/FastR-D/FastFigure/actions/runs/46226413800) 成功；包含同期主题一致性修正；`https://figure.fastrd.io` 上线 |
+| FastWrite | `v2026.11.29-deploy.1` / `0befe28` | [Actions 46225800076](https://github.com/FastR-D/FastWrite/actions/runs/46225800076) 成功；`https://write.fastrd.io` 激活云端入口与凭据生命周期实现 |
+| FastHarness | `v2026.11.29-deploy.4` / `f73a067` | [Actions 46226601867](https://github.com/FastR-D/FastHarness/actions/runs/46226601867) 成功；生产 Runtime 健康及固定镜像检查通过 |
+| AgentHost | `v2026.11.29-deploy.3` / `d6558e4` | [Actions 46226218574](https://github.com/FastR-D/AgentHost/actions/runs/46226218574) 成功；`https://agenthost.fastrd.io` 为真实 Go 网关及管理台 |
+| FastResearch | `v2026.11.29-deploy.3` / `3815950` | [Actions 46227042914](https://github.com/FastR-D/FastResearch/actions/runs/46227042914) 成功；新增 AgentHost 产品页与工作区入口，并统一到 `https://agenthost.fastrd.io/` |
+| FastDeploy | `v2026.11.29-deploy.6` / `0f5e041` | [Actions 46226423609](https://github.com/FastR-D/FastDeploy/actions/runs/46226423609) 成功；部署工具库，不是独立应用进程 |
+
+已验证的线上边界：
+
+- PPT/Figure 的 `/api/health` 均返回 Go/PostgreSQL 就绪；首页、登录页经真实 Chromium 访问无页面异常，点击登录到达 FastCAS 登录页。产品文本的 CDN HarmonyOS Sans 实际加载；390px 手机视口无横向溢出；匿名项目与管理员 API 返回 401。生产配置的首位管理员 sub 均匹配霍从儒；未冒用其身份完成交互登录。FastWrite 登录页与 FastCAS 登录跳转同样通过线上浏览器检查。
+- AgentHost 保持现有界面，管理员 token 登录及“设置 → FastHarness 云端配置”可用；匿名用户与管理员 API 返回 401。初始管理员 token 位于云端主机 `/home/dev/agenthost-shared/admin-token`（0600），不记录到仓库或日志。旧 `labs.fastrd.io` 服务不在本次切换范围内。
+- 云端主机安装 Docker、固定 Bun 1.4.5、dev 用户服务和开机 linger；Runtime 持久数据位于 4 GiB 独立文件系统，总执行并发为 1。固定 OCI manifest 由已测试镜像的发布包校验得到，解决 Docker 不同 image store 的配置 ID/manifest ID 差异；不改用可变 tag。目标主机容器探针验证 UID 1001、仅 loopback 网络、根文件系统写入被拒绝及真实 Codex CLI；管理 token 创建用户会话返回 403。
+- `fastppt-workspace`、`fastwrite-workspace`、`fastfigure-review` 三个 profile 仅授权已确认管理员的 FastCAS subject。用户明确选择在 AgentHost 管理台填写模型凭据；原项目初始 Key 被提供商拒绝，未上传该不可用 Key。当前三个配置未设有效模型密钥，真实 AI 生成不计入上线验收。
+- PPT 渲染产物仍约 1.34 GB；部署工具仅对该仓库将压缩包上限提升到 2 GiB，保留 SHA-256、清单、解包边界校验。进一步裁剪字体和运行依赖继续归入 P08。服务器使用 Bun 1.4.5；默认浏览器导出不要求后端 Chromium。
+
+后续必须继续验收：真实用户的 CAS 授权/刷新/注销链路、管理台补全模型配置后的完整生成/编辑/保存/导出、普通用户配置授权及多用户隔离、PG 备份恢复、办公软件可编辑性与视觉回归。已上线不等于清单中这些条目全部完成。
+
+模型配置交接：在 AgentHost 登录后进入“设置 → FastHarness 云端配置”，编辑三个现有 profile，按服务商调整 `model`，在完整 JSON 中添加 `env.OPENAI_API_KEY` 和 `env.OPENAI_BASE_URL`（HTTPS API 根地址），保存后再做一次实际任务验收。顶部旧 AgentHost 的全局 Codex 设置不会自动同步到独立 Runtime。不要修改已绑定的 subject 或工作区路径来绕过授权。
