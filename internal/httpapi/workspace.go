@@ -35,10 +35,19 @@ func (a *Server) workspaceRoutes() {
 					return fail(503, "应用入口尚未配置")
 				}
 				w.Header().Set("Cache-Control", "no-store")
+				var authenticated *principal
 				if a.token(r) != "" {
 					if p, err := a.member(r, false); err == nil {
-						a.reportActivity(p, "launcher", "app_launches", 1, app.ID)
+						authenticated = p
 					}
+				}
+				if app.Auth == "cas" && a.CAS.Enabled() && authenticated == nil {
+					query := url.Values{"returnTo": {"/api/workspace/apps/" + app.ID + "/launch"}}
+					http.Redirect(w, r, "/api/auth/fastcas/login?"+query.Encode(), http.StatusFound)
+					return nil
+				}
+				if authenticated != nil {
+					a.reportActivity(authenticated, "launcher", "app_launches", 1, app.ID)
 				}
 				http.Redirect(w, r, app.Target, 302)
 				return nil

@@ -39,6 +39,8 @@ type CAS struct {
 	refreshMu      sync.Mutex
 }
 
+func (a *CAS) Enabled() bool { return a != nil && a.Client != nil }
+
 func New(c config.Config, s *store.Store) (*CAS, error) {
 	a := &CAS{Config: c, Store: s, HTTP: &http.Client{Timeout: 10 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
 	if c.Issuer == "" {
@@ -314,11 +316,22 @@ func (a *CAS) Logout(ctx context.Context, id, subject, sid string, link *fastcas
 	return tx.Commit()
 }
 
-// Only the workspace and its supported navigation state may be restored after
-// login. The return path is stored in the single-use, browser-bound transaction.
+// Only workspace navigation and known application launch routes may be restored
+// after login. The return path is stored in the browser-bound transaction.
 func WorkspaceReturnTo(raw string) string {
 	u, err := url.Parse(raw)
-	if err != nil || u.IsAbs() || u.Host != "" || u.Path != "/workspace" {
+	if err != nil || u.IsAbs() || u.Host != "" {
+		return "/workspace"
+	}
+	if id, ok := strings.CutPrefix(u.Path, "/api/workspace/apps/"); ok {
+		if id, ok = strings.CutSuffix(id, "/launch"); ok {
+			switch id {
+			case "fast-news", "fast-read", "fast-write", "fast-ppt", "fast-figure", "fast-lab", "agenthost", "fast-task":
+				return "/api/workspace/apps/" + id + "/launch"
+			}
+		}
+	}
+	if u.Path != "/workspace" {
 		return "/workspace"
 	}
 	q := url.Values{}

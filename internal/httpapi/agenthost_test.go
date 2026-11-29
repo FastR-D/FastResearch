@@ -13,7 +13,7 @@ func TestAgentHostConsoleEntry(t *testing.T) {
 	for _, tc := range []struct {
 		name, publicURL, viteURL, serviceURL, target string
 	}{
-		{name: "default", target: "https://labs.fastrd.io/"},
+		{name: "default", target: "https://agenthost.fastrd.io/"},
 		{name: "public URL wins", publicURL: "https://console.example.test/agenthost/", viteURL: "https://build.example.test/", serviceURL: "http://127.0.0.1:8080", target: "https://console.example.test/agenthost/"},
 		{name: "build URL", viteURL: "https://build.example.test/", serviceURL: "http://127.0.0.1:8080", target: "https://build.example.test/"},
 		{name: "local service", serviceURL: "http://127.0.0.1:8080", target: "http://127.0.0.1:8080"},
@@ -41,7 +41,7 @@ func TestAgentHostConsoleEntry(t *testing.T) {
 					found = &data.Apps[i]
 				}
 			}
-			if found == nil || found.Name != "AgentHost" || found.Auth != "direct" || len(found.Capabilities) != 0 || found.Configured != (tc.target != "") {
+			if found == nil || found.Name != "AgentHost" || found.Auth != "direct" || (len(found.Capabilities) != 1 || found.Capabilities[0] != "activity") || found.Configured != (tc.target != "") {
 				t.Fatalf("unexpected AgentHost catalog entry: %+v", found)
 			}
 			launch := httptest.NewRecorder()

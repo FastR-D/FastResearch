@@ -244,6 +244,10 @@ function WorkspacePage() {
   const openApp = (id: string) => {
     const app = appCatalog?.find(item => item.id === id)
     if (!app?.configured || !app.launchPath) { setToast(t('workspace.appNotConfigured')); return }
+    if (!member && app.auth === 'cas' && casEnabled) {
+      window.location.assign(apiUrl(`/api/auth/fastcas/login?${new URLSearchParams({ returnTo: `/api/workspace/apps/${encodeURIComponent(id)}/launch` })}`))
+      return
+    }
     openInNewTab(apiUrl(app.launchPath))
   }
   const openEntry = (entry: Entry) => openApp(entry.id)
@@ -352,7 +356,7 @@ function WorkspacePage() {
           </Dialog>
         )}
         <main className="flex-1 min-h-0 min-w-0 overflow-y-auto overscroll-contain p-5 md:p-8 lg:p-10" id="workspace-content" tabIndex={-1}>
-          <div className={`mx-auto max-w-6xl gap-6 md:gap-8 ${workspaceView === 'team' && desktop ? 'flex h-full flex-col' : 'grid'}`}>
+          <div className={`mx-auto w-full min-w-0 max-w-6xl gap-6 md:gap-8 ${workspaceView === 'team' && desktop ? 'flex h-full flex-col' : 'grid'}`}>
             {workspaceView !== 'routing' && <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="w-full text-sm text-[var(--fastui-secondary)]">{t(workspaceView === 'workflow' ? 'workspace.workflow' : 'workspace.personalAndTeam')}</p><h1 className="fastui-heading min-w-0 text-2xl">{workspaceView === 'workflow' ? selectedEntry.name : [...auxiliaryViews, ...administrationViews].find(item => item.view === workspaceView)?.label}</h1>
               {(workspaceView === 'workflow' || workspaceView === 'today') && (

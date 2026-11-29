@@ -52,6 +52,7 @@ func (a *Server) gateway(w http.ResponseWriter, r *http.Request) bool {
 	}
 	target, _ := url.Parse("http://127.0.0.1:" + port)
 	proxy := httputil.NewSingleHostReverseProxy(target)
+	proxy.FlushInterval = -1
 	original := proxy.Director
 	proxy.Director = func(req *http.Request) {
 		original(req)

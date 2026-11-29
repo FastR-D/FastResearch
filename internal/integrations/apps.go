@@ -38,11 +38,11 @@ func Apps() []App {
 		{"fast-news", "FastNews", []string{"FASTNEWS_PUBLIC_URL", "VITE_FASTNEWS_URL", "FASTNEWS_URL"}, "http://127.0.0.1:4173", "api/auth/fastcas/login", "FASTNEWS_CAS_LOGIN_URL", []string{"activity"}},
 		{"fast-read", "FastRead", []string{"FASTREAD_PUBLIC_URL", "VITE_READ_URL", "FASTREAD_URL"}, "http://127.0.0.1:3015", "api/auth/fastcas/login", "FASTREAD_CAS_LOGIN_URL", []string{"activity"}},
 		{"fast-write", "FastWrite", []string{"FASTWRITE_PUBLIC_URL", "VITE_WRITE_URL", "FASTWRITE_URL"}, "http://127.0.0.1:3003", "api/auth/fastcas/login?returnTo=%2Fpanel", "FASTWRITE_CAS_LOGIN_URL", []string{"activity"}},
-		{"fast-ppt", "FastPPT", []string{"FASTPPT_PUBLIC_URL", "VITE_FASTPPT_URL"}, "https://ppt.fastrd.io", "api/auth/fastcas/login?returnTo=%2Fpanel", "FASTPPT_CAS_LOGIN_URL", []string{}},
-		{"fast-figure", "FastFigure", []string{"FASTFIGURE_PUBLIC_URL", "VITE_FASTFIGURE_URL"}, "https://figure.fastrd.io", "api/auth/fastcas/login?returnTo=%2Fpanel", "FASTFIGURE_CAS_LOGIN_URL", []string{}},
+		{"fast-ppt", "FastPPT", []string{"FASTPPT_PUBLIC_URL", "VITE_FASTPPT_URL"}, "https://ppt.fastrd.io", "api/auth/fastcas/login?returnTo=%2Fpanel", "FASTPPT_CAS_LOGIN_URL", []string{"activity"}},
+		{"fast-figure", "FastFigure", []string{"FASTFIGURE_PUBLIC_URL", "VITE_FASTFIGURE_URL"}, "https://figure.fastrd.io", "api/auth/fastcas/login?returnTo=%2Fpanel", "FASTFIGURE_CAS_LOGIN_URL", []string{"activity"}},
 		{"fast-lab", "FastLab", []string{"FASTLAB_PUBLIC_URL", "VITE_FASTLAB_URL"}, "", "", "FASTLAB_CAS_LOGIN_URL", []string{}},
 		// The AgentHost console has its own login; its CAS bearer API is not a browser login endpoint.
-		{"agenthost", "AgentHost", []string{"AGENTHOST_PUBLIC_URL", "VITE_AGENTHOST_URL", "AGENTHOST_URL"}, "https://labs.fastrd.io/", "", "", []string{}},
+		{"agenthost", "AgentHost", []string{"AGENTHOST_PUBLIC_URL", "VITE_AGENTHOST_URL", "AGENTHOST_URL"}, "https://agenthost.fastrd.io/", "", "", []string{"activity"}},
 		{"fast-task", "FastTask", []string{"FASTTASK_PUBLIC_URL", "VITE_FASTTASK_URL", "FASTTASK_URL"}, "", "api/v1/auth/fastcas/login", "FASTTASK_CAS_LOGIN_URL", []string{"activity", "tasks"}},
 	}
 	apps := []App{}
@@ -85,7 +85,7 @@ func Apps() []App {
 			a.Target = target
 			a.PublicURL = raw
 			if base, e := url.Parse(raw); e == nil && base.Host != "" {
-				registration := map[string]string{"fast-news": "login?mode=register", "fast-read": "?auth=register", "fast-write": "api/auth/fastcas/login?returnTo=%2Fpanel"}[d.id]
+				registration := map[string]string{"fast-news": "login?mode=register", "fast-read": "?auth=register", "fast-write": "api/auth/fastcas/login?returnTo=%2Fpanel", "fast-ppt": "api/auth/fastcas/login?returnTo=%2Fpanel", "fast-figure": "api/auth/fastcas/login?returnTo=%2Fpanel"}[d.id]
 				override := First(strings.ToUpper(strings.ReplaceAll(d.id, "-", "")) + "_REGISTER_URL")
 				if registration != "" || override != "" {
 					base.RawQuery = ""

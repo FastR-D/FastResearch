@@ -66,12 +66,13 @@ export function AnalyticsDashboard({ member, onLogin }: { member?: MemberSession
   const [clientID, setClientID] = useState('')
   const [metric, setMetric] = useState<Metric>('duration_seconds')
   const [revision, setRevision] = useState(0)
-  const [result, setResult] = useState<{ key: string; data: AnalyticsResponse } | null>(null)
+  const [result, setResult] = useState<{ identity: string; data: AnalyticsResponse } | null>(null)
   const [apps, setApps] = useState<{ client_id: string; name: string }[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  const key = JSON.stringify([range, scope, clientID, member?.accountId, member?.token, member === null])
-  const data = result?.key === key ? result.data : null
+  // Keep the last response during filter changes, but never across identities.
+  const identity = JSON.stringify([member?.accountId, member?.keyId, member?.source, member?.role, member?.token, member === null])
+  const data = result?.identity === identity ? result.data : null
   const overview = data?.overview
   useEffect(() => {
     if (member === null) return
@@ -81,21 +82,21 @@ export function AnalyticsDashboard({ member, onLogin }: { member?: MemberSession
     const query = new URLSearchParams({ range, scope, client_id: clientID })
     void request<AnalyticsResponse>(`/api/analytics/overview?${query}`, { signal: controller.signal }, member).then(response => {
       if (controller.signal.aborted) return
-      setResult({ key, data: response })
+      setResult({ identity, data: response })
       if (response.configured && response.overview && !clientID) setApps(response.overview.by_app ?? [])
     }).catch(err => {
       if (controller.signal.aborted) return
-      setResult(null)
+      if (err instanceof APIError && err.status === 401) setResult(null)
       setError(err instanceof APIError && err.status === 401 ? 'auth' : 'load')
     }).finally(() => { if (!controller.signal.aborted) setLoading(false) })
     return () => controller.abort()
-  }, [range, scope, clientID, member, key, revision])
+  }, [range, scope, clientID, member, identity, revision])
 
   if (member === null || error === 'auth') return <Card><EmptyState title={t('analytics.loginRequired')}><p>{t('analytics.loginHint')}</p>{onLogin ? <Button onClick={onLogin}>{t('auth.login')}</Button> : <a className="fastui-link" href={apiUrl(`/api/auth/fastcas/login?${new URLSearchParams({ next: '/workspace?view=analytics' })}`)}>{t('auth.login')}</a>}</EmptyState></Card>
   return <div className="analytics-dashboard grid gap-6" aria-busy={loading}>
     <Card><CardBody className="flex flex-wrap items-center gap-4 p-5">
       <BarChart3 size={26} className="text-[var(--fastui-primary)]" aria-hidden="true" />
-      <div className="grid gap-1 flex-1 min-w-40"><h2 className="fastui-heading text-lg">{t('analytics.overview')}</h2><p className="analytics-muted text-xs">{t('analytics.description')}</p></div>
+      <div className="grid gap-1 flex-1 min-w-40"><h2 className="fastui-heading text-lg">{t('analytics.overview')}</h2><p className="analytics-muted text-xs">{t('analytics.description')}</p><span className="analytics-loading-status" role="status"><Badge className={loading ? '' : 'invisible'}>{t('analytics.loading')}</Badge></span></div>
       <label className="grid gap-1 text-xs analytics-muted">{t('analytics.range')}<Select aria-label={t('analytics.range')} value={range} onChange={e => setRange(e.target.value)}>{['7d', '30d', '90d'].map(value => <option key={value} value={value}>{t(`analytics.range.${value}`)}</option>)}</Select></label>
       <label className="grid gap-1 text-xs analytics-muted">{t('analytics.app')}<Select aria-label={t('analytics.app')} value={clientID} onChange={e => setClientID(e.target.value)}><option value="">{t('analytics.allApps')}</option>{apps.map(app => <option key={app.client_id} value={app.client_id}>{app.name || app.client_id}</option>)}</Select></label>
       <Button disabled={loading} onClick={() => setRevision(value => value + 1)}><RefreshCw size={15} />{t('analytics.refresh')}</Button>
@@ -105,7 +106,7 @@ export function AnalyticsDashboard({ member, onLogin }: { member?: MemberSession
       </div>
     </CardBody></Card>
     {error === 'load' && <Alert tone="danger">{t('analytics.loadFailed')}</Alert>}
-    {loading && !data && <Loading label={t('analytics.loading')} />}
+    {!data && !error && <Card className="analytics-placeholder"><CardBody className="grid gap-6 p-5"><Loading label={t('analytics.loading')} /><div className="grid grid-cols-2 sm:grid-cols-3 gap-3" aria-hidden="true">{metrics.map(name => <div className="analytics-skeleton" key={name} />)}</div><div className="analytics-skeleton analytics-skeleton-chart" aria-hidden="true" /></CardBody></Card>}
     {data?.configured === false && <Card><EmptyState title={t('analytics.unconfigured')}><p>{t('analytics.unconfiguredHint')}</p></EmptyState></Card>}
     {data?.configured && overview && <>
       <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">{metrics.map((name, i) => <Card key={name}><CardBody className="grid gap-3 p-4"><span className="text-xs analytics-muted">{label(name)}</span><strong className="text-xl tabular-nums">{format(name, overview.summary[summaryKeys[i]])}</strong></CardBody></Card>)}</div>

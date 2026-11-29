@@ -1,2 +1,4 @@
 /* Shared base reset. Workspace appearance is supplied entirely by FastUI. */
 @tailwind base;
+
+#workspace-content { scrollbar-gutter: stable; }

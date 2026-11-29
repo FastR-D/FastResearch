@@ -31,7 +31,11 @@ func (a *Server) authRoutes() {
 		if err := a.checkAuthAttempt(w, r, "login:", 60, "登录尝试过多"); err != nil {
 			return err
 		}
-		location, binding, e := a.CAS.Begin(r.Context(), r.URL.Query().Get("next"))
+		returnTo := r.URL.Query().Get("returnTo")
+		if returnTo == "" {
+			returnTo = r.URL.Query().Get("next")
+		}
+		location, binding, e := a.CAS.Begin(r.Context(), returnTo)
 		if e != nil {
 			return fail(502, "FastCAS 暂时不可用")
 		}
@@ -61,9 +65,11 @@ func (a *Server) authRoutes() {
 		a.cookie(w, a.Config.CookieName, raw, maxAge, "/")
 		w.Header().Set("Cache-Control", "no-store")
 		destination, _ := url.Parse(returnTo)
-		query := destination.Query()
-		query.Set("fastcas", "complete")
-		destination.RawQuery = query.Encode()
+		if destination.Path == "/workspace" {
+			query := destination.Query()
+			query.Set("fastcas", "complete")
+			destination.RawQuery = query.Encode()
+		}
 		http.Redirect(w, r, destination.String(), 302)
 		return nil
 	})

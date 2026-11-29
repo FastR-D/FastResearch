@@ -1,4 +1,9 @@
-.analytics-dashboard { min-width: 0; position: relative; }
+.analytics-dashboard { width: 100%; min-width: 0; position: relative; scrollbar-gutter: stable; }
+html:has(#analytics-content) { scrollbar-gutter: stable; }
+.analytics-loading-status { min-height: 24px; font-size: 12px; color: var(--fastui-secondary); }
+.analytics-placeholder { width: 100%; min-width: 0; min-height: 480px; }
+.analytics-skeleton { height: 72px; border-radius: 8px; background: var(--fastui-border); opacity: 0.4; }
+.analytics-skeleton-chart { height: 260px; }
 .analytics-muted { color: var(--fastui-secondary); }
 .analytics-chart { display: block; width: 100%; height: auto; min-height: 160px; }
 .analytics-chart text { fill: var(--fastui-secondary); font: 12px var(--fastui-font); }

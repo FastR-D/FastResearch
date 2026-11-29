@@ -5,12 +5,69 @@ import (
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/FastR-D/FastResearch/internal/integrations"
 	"github.com/FastR-D/FastResearch/internal/store"
 )
+
+func TestWorkspaceCreativeAndAgentActivity(t *testing.T) {
+	for _, id := range []string{"fast-ppt", "fast-figure", "agenthost"} {
+		t.Run(id, func(t *testing.T) {
+			a, server, _ := setup(t)
+			prefix := strings.ToUpper(strings.ReplaceAll(id, "-", ""))
+			t.Setenv(prefix+"_PUBLIC_URL", "https://app.example.test")
+			t.Setenv(prefix+"_CAS_LOGIN_URL", "")
+			t.Setenv(prefix+"_REGISTER_URL", "")
+			t.Setenv(prefix+"_WORKSPACE_PATH", "")
+			state := "active"
+			upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				var body map[string]string
+				if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+					t.Error(err)
+				}
+				if r.Method != "POST" || r.URL.Path != "/api/integrations/fastresearch/workspace" || len(body) != 1 || body["subject"] != "central-user" || r.Header.Get("X-API-Key") != "fixture" {
+					t.Errorf("unexpected activity request: %s %s %#v", r.Method, r.URL, body)
+				}
+				write(w, 200, integrations.Activity{SchemaVersion: integrations.ActivitySchema, AppID: id, AccountState: state, Metrics: []integrations.Metric{{ID: "projects", Label: "项目", Value: 3}}, Items: []integrations.ActivityItem{{ID: "project-1", Kind: "project", Title: "最近项目", Path: "/panel/project-1"}}})
+			}))
+			t.Cleanup(upstream.Close)
+			a.ActivityClients = map[string]*integrations.Client{id: {Base: upstream.URL, Key: "fixture", Scope: "workspace:read"}}
+			client := login(t, server)
+			for _, app := range integrations.Apps() {
+				if app.ID == id && (!slices.Contains(app.Capabilities, "activity") || app.WorkspacePath != "/api/integrations/fastresearch/workspace") {
+					t.Fatalf("activity capability missing: %+v", app)
+				}
+			}
+			code, result := request(t, client, "GET", server.URL+"/api/workspace/apps/"+id+"/activity?subject=victim", "")
+			if code != 200 || result["accountState"] != "active" || !strings.Contains(store.JSON(result), "https://app.example.test/panel/project-1") || len(array(result["metrics"])) != 1 {
+				t.Fatal(code, result)
+			}
+			state = "missing"
+			_, result = request(t, client, "GET", server.URL+"/api/workspace/apps/"+id+"/activity", "")
+			if id == "agenthost" {
+				if result["registrationPath"] != nil {
+					t.Fatal("unexpected AgentHost registration path", result)
+				}
+				return
+			}
+			if result["registrationPath"] != "/api/workspace/apps/"+id+"/register" {
+				t.Fatal("missing registration path", result)
+			}
+			client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+			res, err := client.Get(server.URL + result["registrationPath"].(string))
+			if err != nil {
+				t.Fatal(err)
+			}
+			res.Body.Close()
+			if res.StatusCode != http.StatusFound || res.Header.Get("Location") != "https://app.example.test/api/auth/fastcas/login?returnTo=%2Fpanel" {
+				t.Fatalf("unexpected registration redirect: %d %v", res.StatusCode, res.Header)
+			}
+		})
+	}
+}
 
 func TestWorkspaceActivityUsesAuthenticatedSubjectAndTrustedLinks(t *testing.T) {
 	a, server, _ := setup(t)
