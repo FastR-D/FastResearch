@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -16,7 +17,9 @@ func TestBatchingAndBasicAuth(t *testing.T) {
 	batches := make(chan []Event, 4)
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		user, secret, ok := r.BasicAuth()
-		if !ok || user != "research" || secret != "secret" || r.Method != "POST" || r.URL.Path != "/api/v1/telemetry/events" || r.Header.Get("Content-Type") != "application/json" {
+		user, _ = url.QueryUnescape(user)
+		secret, _ = url.QueryUnescape(secret)
+		if !ok || user != "research" || secret != "secret+%: space" || r.Method != "POST" || r.URL.Path != "/api/v1/telemetry/events" || r.Header.Get("Content-Type") != "application/json" {
 			t.Error("incorrect telemetry request")
 		}
 		var body struct {
@@ -29,7 +32,7 @@ func TestBatchingAndBasicAuth(t *testing.T) {
 		w.WriteHeader(200)
 	}))
 	defer upstream.Close()
-	c := New(config.Config{Issuer: upstream.URL + "/", ClientID: "research", ClientSecret: "secret"})
+	c := New(config.Config{Issuer: upstream.URL + "/", ClientID: "research", ClientSecret: "secret+%: space"})
 	if c.eventsHTTP.Timeout != 4*time.Second || c.overviewHTTP.Timeout != 5*time.Second {
 		t.Fatal("incorrect timeouts")
 	}
@@ -72,7 +75,7 @@ func TestReportingDoesNotBlockAndQueueIsBounded(t *testing.T) {
 		<-release
 	}))
 	defer upstream.Close()
-	c := New(config.Config{Issuer: upstream.URL, ClientID: "research", ClientSecret: "secret"})
+	c := New(config.Config{Issuer: upstream.URL, ClientID: "research", ClientSecret: "secret+%: space"})
 	defer c.Close()
 	defer close(release)
 	c.Emit(Event{Subject: "member"})
@@ -106,13 +109,15 @@ func TestOverviewAuthCacheAndQueryIsolation(t *testing.T) {
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls.Add(1)
 		user, secret, ok := r.BasicAuth()
-		if !ok || user != "research" || secret != "secret" || r.Method != "GET" || r.URL.Path != "/api/v1/telemetry/overview" {
+		user, _ = url.QueryUnescape(user)
+		secret, _ = url.QueryUnescape(secret)
+		if !ok || user != "research" || secret != "secret+%: space" || r.Method != "GET" || r.URL.Path != "/api/v1/telemetry/overview" {
 			t.Error("incorrect overview request")
 		}
 		_ = json.NewEncoder(w).Encode(map[string]string{"range": r.URL.Query().Get("range"), "client_id": r.URL.Query().Get("client_id"), "subject": r.URL.Query().Get("subject")})
 	}))
 	defer upstream.Close()
-	c := New(config.Config{Issuer: upstream.URL, ClientID: "research", ClientSecret: "secret"})
+	c := New(config.Config{Issuer: upstream.URL, ClientID: "research", ClientSecret: "secret+%: space"})
 	for i, query := range []queryKey{{"7d", "write & read", "me+1"}, {"7d", "write & read", "me+1"}, {"30d", "write & read", "me+1"}, {"7d", "other", "me+1"}, {"7d", "write & read", "other"}, {"7d", "write & read", ""}} {
 		data, err := c.Overview(context.Background(), query.Range, query.ClientID, query.Subject)
 		if err != nil {
@@ -168,7 +173,7 @@ func TestUnconfiguredAndUpstreamFailures(t *testing.T) {
 			_, _ = w.Write([]byte(`null`))
 		}
 	}))
-	c := New(config.Config{Issuer: upstream.URL, ClientID: "research", ClientSecret: "secret"})
+	c := New(config.Config{Issuer: upstream.URL, ClientID: "research", ClientSecret: "secret+%: space"})
 	for _, span := range []string{"7d", "7d", "30d"} {
 		if _, err := c.Overview(context.Background(), span, "", "member"); err == nil {
 			t.Fatal("upstream failure accepted")

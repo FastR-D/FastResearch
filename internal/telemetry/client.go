@@ -111,7 +111,7 @@ func (c *Client) run() {
 		if err != nil {
 			continue
 		}
-		req.SetBasicAuth(c.clientID, c.secret)
+		req.SetBasicAuth(url.QueryEscape(c.clientID), url.QueryEscape(c.secret))
 		req.Header.Set("Content-Type", "application/json")
 		if res, err := c.eventsHTTP.Do(req); err == nil {
 			_, _ = io.Copy(io.Discard, io.LimitReader(res.Body, 4096))
@@ -146,7 +146,7 @@ func (c *Client) Overview(ctx context.Context, rangeStr, clientID, subject strin
 	if err != nil {
 		return nil, err
 	}
-	req.SetBasicAuth(c.clientID, c.secret)
+	req.SetBasicAuth(url.QueryEscape(c.clientID), url.QueryEscape(c.secret))
 	res, err := c.overviewHTTP.Do(req)
 	if err != nil {
 		return nil, err

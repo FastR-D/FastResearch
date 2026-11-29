@@ -11,7 +11,7 @@ const summaryKeys = ['total_duration_seconds', 'total_papers_read', 'total_edits
 const uniqueMetrics = new Set(['latex_compiles', 'figure_nodes_saved', 'slides_edited', 'preview_starts', 'checkpoints_created', 'components_reused', 'annotations_created', 'reading_minutes', 'articles_read', 'digests_generated', 'app_launches', 'workflow_updates', 'shares_created'])
 type Metric = typeof metrics[number]
 const label = (metric: string) => t(`analytics.metric.${metric === 'active_seconds' ? 'duration_seconds' : metric}`)
-const format = (metric: string, value = 0) => metric === 'duration_seconds' || metric === 'active_seconds' ? `${Math.floor(value / 3600)}h ${Math.floor(value % 3600 / 60)}m` : value.toLocaleString('zh-CN')
+const format = (metric: string, value = 0) => metric === 'duration_seconds' || metric === 'active_seconds' ? value < 60 ? `${value}s` : `${Math.floor(value / 3600)}h ${Math.floor(value % 3600 / 60)}m` : value.toLocaleString('zh-CN')
 const date = (value: string) => new Date(value).toLocaleString('zh-CN', { hour12: false })
 
 function CommonMetrics({ data }: { data: AnalyticsMetrics }) {

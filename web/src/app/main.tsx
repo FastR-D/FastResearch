@@ -1,12 +1,26 @@
 /* eslint-disable react-refresh/only-export-components -- This entry point mounts the router and does not export components. */
 import { text as t } from '../shared/copy'
-import { lazy, StrictMode, Suspense } from 'react'
+import { lazy, StrictMode, Suspense, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 import 'virtual:uno.css'
 import '../shared/auth/color-mode'
 import { migrateLegacyMemberSession } from '../shared/auth/member-session'
 import { productHref,products,workspaceHref } from '../shared/products'
 import '../styles/index.css'
+
+import { activitySession, request } from '../shared/api/client'
+import { startActivityTracking } from '../shared/activity-tracker'
+
+function ActivityTelemetry() {
+  useEffect(() => {
+    void request('/api/content/me').catch(() => {})
+    return startActivityTracking({
+      context: () => activitySession.identity ? { identity: activitySession.identity, module: activitySession.module || (['workspace', 'analytics', 'status'].includes(relativePath.slice(1)) ? relativePath.slice(1) : 'portal') } : null,
+      report: delta => request('/api/telemetry/activity', { method: 'POST', body: JSON.stringify(delta), keepalive: true }),
+    })
+  }, [])
+  return null
+}
 
 const AnalyticsPage = lazy(() => import('../features/analytics/AnalyticsPage'))
 const StatusPage = lazy(() => import('../features/status/StatusPage'))
@@ -36,6 +50,7 @@ if (callback) {
   document.documentElement.lang = 'zh-CN'
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
+      <ActivityTelemetry />
       <Suspense fallback={<main role="status">{t('common.loading')}</main>}>
       {relativePath === '/analytics' ? <AnalyticsPage /> : relativePath === '/status' ? <StatusPage /> : isWorkspace ? <App /> : isProductPage ? <PromoPage product={product} /> : <main className="route-not-found"><h1>{t('site.notFound.title')}</h1><p>{t('site.notFound.description')}</p><a href={import.meta.env.BASE_URL}>{t('site.overview')}</a><a href={workspaceHref}>{t('site.workspace')}</a></main>}
       </Suspense>

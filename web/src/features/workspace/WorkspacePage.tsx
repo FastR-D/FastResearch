@@ -1,10 +1,11 @@
+import { activitySession } from '../../shared/api/client'
 import { AnalyticsDashboard } from '../analytics/AnalyticsDashboard'
 import { StatusDashboard } from '../status/StatusDashboard'
 import { AccountMenu } from '../../shared/ui/AccountMenu'
 import { AppActivityPanel } from './AppActivityPanel'
 import { Alert, Badge, Button, Card, CardBody, Dialog, Divider, PanelHeader, Toolbar } from '@fastrd/ui-react'
 import { Activity,BarChart3,CalendarCheck,Inbox,LogIn,LogOut,Menu,Moon,Settings2,ShieldCheck,Sunrise,UsersRound,X } from 'lucide-react'
-import { Fragment,useCallback,useEffect,useMemo,useRef,useState } from 'react'
+import { Fragment,useCallback,useEffect,useMemo,useState } from 'react'
 import { APIError,apiUrl,request } from '../../shared/api/client'
 import { renewCASIfNeeded, renewCASLogin } from '../../shared/auth/cas-renewal'
 import { useColorMode } from '../../shared/auth/color-mode'
@@ -165,28 +166,10 @@ function WorkspacePage() {
   }, [member, setMember, casEnabled])
 
 
-  const activityModule = useRef('workspace')
   useEffect(() => {
-    activityModule.current = workspaceView === 'workflow' ? selectedModule : workspaceView || 'workspace'
+    activitySession.module = workspaceView === 'workflow' ? selectedModule : workspaceView || 'workspace'
+    return () => { activitySession.module = '' }
   }, [workspaceView, selectedModule])
-  useEffect(() => {
-    if (!member) return
-    let timer = 0
-    const restart = () => {
-      window.clearInterval(timer)
-      if (document.visibilityState !== 'visible') return
-      timer = window.setInterval(() => {
-        if (document.visibilityState !== 'visible') return
-        void request('/api/telemetry/activity', {
-          method: 'POST',
-          body: JSON.stringify({ module: activityModule.current, metric_type: 'active_seconds', value: 60 }),
-        }, member).catch(() => { /* Telemetry does not interrupt workspace activity. */ })
-      }, 60_000)
-    }
-    restart()
-    document.addEventListener('visibilitychange', restart)
-    return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', restart) }
-  }, [member])
 
   const navigateWorkspace = (view: WorkspaceView, tool = selectedModule) => {
     setWorkspaceView(view)
