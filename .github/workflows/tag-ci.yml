@@ -151,7 +151,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: FastR-D/FastDeploy
-          ref: fa89a97dd5a238797ea4fa8137c3861697f50a66
+          ref: 2c110299474085bca0035fc277ca6e4951981208
           path: .fastdeploy-tools
           persist-credentials: false
       - uses: actions/download-artifact@v4
