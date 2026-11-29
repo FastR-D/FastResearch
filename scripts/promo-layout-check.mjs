@@ -75,7 +75,27 @@ async function auditViewport(width, height) {
           const style = await page.addStyleTag({ content: '.story-copy::before { content: none !important; }' })
           const after = await page.screenshot({ clip, animations: 'disabled' })
           await style.evaluate(el => el.remove())
-          if (!before.equals(after)) failures.push({ route: route || '/', chapter, width, height, issues: ['copy scrim changes visible card pixels'] })
+          // Layer recomposition can rerasterize a few image/SVG edge pixels.
+          // Allow at most 0.1% of pixels with a maximum 12/255 channel delta;
+          // a blur affecting a region or a larger color change still fails.
+          const changed = await page.evaluate(async ([beforeURL, afterURL]) => {
+            const pixels = async url => {
+              const img = new Image(); img.src = url; await img.decode()
+              const canvas = document.createElement('canvas'); canvas.width = img.width; canvas.height = img.height
+              const ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0)
+              return ctx.getImageData(0, 0, img.width, img.height).data
+            }
+            const [a, b] = await Promise.all([pixels(beforeURL), pixels(afterURL)])
+            if (a.length !== b.length) return true
+            let changedPixels = 0
+            for (let i = 0; i < a.length; i += 4) {
+              const delta = Math.max(...[0, 1, 2, 3].map(channel => Math.abs(a[i + channel] - b[i + channel])))
+              if (delta > 12) return true
+              if (delta > 1) changedPixels++
+            }
+            return changedPixels > a.length / 4 * 0.001
+          }, [before, after].map(buffer => `data:image/png;base64,${buffer.toString('base64')}`))
+          if (changed) failures.push({ route: route || '/', chapter, width, height, issues: ['copy scrim changes visible card pixels'] })
           compositingChecks++
         }
         if (sample || (width === 320 && height === 568 && ((route === '' && [2, 4, 5].includes(chapter)) || (route === 'figure' && chapter === 1))) || (width === 844 && route === 'ppt' && chapter === 2)) {
