@@ -12,6 +12,8 @@ import (
 )
 
 type Config struct {
+	FastDeployRoot, FastDeployHistory, FastDeployAppsFile, GitHubToken                                                      string
+	StatusCacheTTL                                                                                                          time.Duration
 	CASSessionTTL                                                                                                           time.Duration
 	Address, DataDir, Database, StaticDir, PublicURL, CookieName, CookieDomain, Issuer, ClientID, ClientSecret, RedirectURI string
 	ResourceClientID, ResourceClientSecret                                                                                  string
@@ -35,6 +37,23 @@ func Load() (Config, error) {
 	if err != nil || c.CASSessionTTL <= 0 {
 		return c, fmt.Errorf("FASTRESEARCH_CAS_SESSION_TTL must be a positive duration")
 	}
+	c.StatusCacheTTL, err = time.ParseDuration(Env("FASTRESEARCH_STATUS_CACHE_TTL", "30s"))
+	if err != nil || c.StatusCacheTTL <= 0 {
+		return c, fmt.Errorf("FASTRESEARCH_STATUS_CACHE_TTL must be a positive duration")
+	}
+	defaultRoot := ""
+	if info, err := os.Stat("/home/dev/ci-releases"); err == nil && info.IsDir() {
+		defaultRoot = "/home/dev/ci-releases"
+	}
+	c.FastDeployRoot = Env("FASTRESEARCH_FASTDEPLOY_ROOT", defaultRoot)
+	history, catalog := "", ""
+	if c.FastDeployRoot != "" {
+		history = filepath.Join(c.FastDeployRoot, "fastdeploy-history.jsonl")
+		catalog = filepath.Join(c.FastDeployRoot, "fastdeploy-catalog.json")
+	}
+	c.FastDeployHistory = Env("FASTRESEARCH_FASTDEPLOY_HISTORY", history)
+	c.FastDeployAppsFile = Env("FASTRESEARCH_FASTDEPLOY_APPS_FILE", catalog)
+	c.GitHubToken = Env("FASTRESEARCH_GITHUB_TOKEN", "")
 	c.Database = Env("FASTRESEARCH_ACCOUNT_DATABASE", filepath.Join(c.DataDir, "accounts.sqlite"))
 	c.ResourceClientID = os.Getenv("FASTRESEARCH_FASTCAS_RESOURCE_CLIENT_ID")
 	c.ResourceClientSecret = os.Getenv("FASTRESEARCH_FASTCAS_RESOURCE_CLIENT_SECRET")

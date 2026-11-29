@@ -1,7 +1,8 @@
+import { StatusDashboard } from '../status/StatusDashboard'
 import { AccountMenu } from '../../shared/ui/AccountMenu'
 import { AppActivityPanel } from './AppActivityPanel'
 import { Alert, Badge, Button, Card, CardBody, Dialog, Divider, PanelHeader, Toolbar } from '@fastrd/ui-react'
-import { CalendarCheck,Inbox,LogIn,LogOut,Menu,Moon,Settings2,ShieldCheck,Sunrise,UsersRound,X } from 'lucide-react'
+import { Activity,CalendarCheck,Inbox,LogIn,LogOut,Menu,Moon,Settings2,ShieldCheck,Sunrise,UsersRound,X } from 'lucide-react'
 import { Fragment,useCallback,useEffect,useMemo,useState } from 'react'
 import { APIError,apiUrl,request } from '../../shared/api/client'
 import { renewCASIfNeeded, renewCASLogin } from '../../shared/auth/cas-renewal'
@@ -24,7 +25,7 @@ const desktopViewport = '(min-width: 768px)'
 
 function readWorkspaceView(): WorkspaceView {
   const view = new URLSearchParams(window.location.search).get('view')
-  return view === 'today' || view === 'insight' || view === 'team' || view === 'routing' || view === 'admin' ? view : 'workflow'
+  return view === 'status' || view === 'today' || view === 'insight' || view === 'team' || view === 'routing' || view === 'admin' ? view : 'workflow'
 }
 
 function readKey(memberKeyId: string) {
@@ -245,6 +246,7 @@ function WorkspacePage() {
     { view: 'today', label: t('today.title'), Icon: CalendarCheck },
     { view: 'insight', label: t('workspace.insightLabel'), Icon: Inbox },
     { view: 'team', label: t('team.label'), Icon: UsersRound },
+    { view: 'status', label: t('status.title'), Icon: Activity },
   ] as const
   const administrationViews = [
     { view: 'routing', label: t('workspace.routing'), Icon: Settings2 },
@@ -350,6 +352,7 @@ function WorkspacePage() {
               {!showOverview && !app?.capabilities?.includes('activity') && <Card><CardBody className="flex flex-wrap items-center gap-4 p-5 md:p-8"><selectedEntry.Icon size={32} className="text-[var(--fastui-primary)]" aria-hidden="true" /><div className="grid gap-1"><h2 className="fastui-heading text-lg">{t('workspace.ready', { name: product.name })}</h2><p className="text-[var(--fastui-secondary)]">{t('workspace.handoff')}</p></div><Badge tone="success" className="sm:ml-auto">{t('workspace.available')}</Badge></CardBody></Card>}
               {app?.capabilities?.includes('activity') && <AppActivityPanel appId={selectedModule} name={product.name} member={member} onLogin={login} />}
             </Fragment> : <>
+              {workspaceView === 'status' && <StatusDashboard />}
               {workspaceView === 'today' && <AppTasksPanel app={taskApp} catalogLoading={appCatalog === null && !catalogError} member={member} onUnlock={login} t={t} />}
               {workspaceView === 'insight' && <InsightMailbox member={member} items={insightItems} selectedId={selectedInsight} readIds={readIds} onSelect={markRead} onUnlock={login} onOpenFastRead={() => openEntry(entries['fast-read'])} t={t} />}
               {workspaceView === 'team' && <TeamProgressPanel members={teamWorkflows} currentKeyId={member?.keyId ?? null} loading={teamLoading} desktop={desktop} app={taskApp} t={t} />}

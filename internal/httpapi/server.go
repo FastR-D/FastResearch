@@ -17,11 +17,13 @@ import (
 	"github.com/FastR-D/FastResearch/internal/config"
 	"github.com/FastR-D/FastResearch/internal/identity"
 	"github.com/FastR-D/FastResearch/internal/integrations"
+	"github.com/FastR-D/FastResearch/internal/status"
 	"github.com/FastR-D/FastResearch/internal/store"
 	"github.com/FastR-D/FastResearch/internal/workflow"
 )
 
 type Server struct {
+	Status          statusProvider
 	Workflows       *workflow.Store
 	WriteClient     *integrations.Client
 	ActivityClients map[string]*integrations.Client
@@ -45,6 +47,7 @@ func (e *apiError) Error() string       { return e.Message }
 func fail(status int, msg string) error { return &apiError{status, msg} }
 func New(c config.Config, s *store.Store, cas *identity.CAS, workflows *workflow.Store, writeClient *integrations.Client) *Server {
 	a := &Server{Config: c, Store: s, CAS: cas, mux: http.NewServeMux(), HTTP: &http.Client{Timeout: 15 * time.Second}}
+	a.Status = status.New(c)
 	a.Workflows = workflows
 	a.WriteClient = writeClient
 	a.routes()
@@ -201,6 +204,7 @@ func (a *Server) routes() {
 		write(w, 200, store.Object{"ok": true, "runtime": "go"})
 		return nil
 	})
+	a.statusRoutes()
 	a.authRoutes()
 	a.contentRoutes()
 	a.adminRoutes()
@@ -227,7 +231,7 @@ func (a *Server) static(w http.ResponseWriter, r *http.Request) error {
 	file := filepath.Join(a.Config.StaticDir, filepath.FromSlash(cleaned))
 	info, e := os.Stat(file)
 	if e != nil || info.IsDir() {
-		if cleaned != "/" && cleaned != "/workspace" && cleaned != "/intro" && !strings.HasPrefix(cleaned, "/intro/") {
+		if cleaned != "/" && cleaned != "/workspace" && cleaned != "/status" && cleaned != "/intro" && !strings.HasPrefix(cleaned, "/intro/") {
 			return fail(404, "页面不存在")
 		}
 		file = filepath.Join(a.Config.StaticDir, "index.html")

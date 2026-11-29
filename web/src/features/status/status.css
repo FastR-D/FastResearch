@@ -1,0 +1,31 @@
+.status-dashboard { min-width: 0; }
+.status-muted { color: var(--fastui-secondary); }
+.status-sha { font-family: var(--fastui-font-mono, monospace); font-variant-numeric: tabular-nums; }
+.status-neutral { color: var(--fastui-secondary); background: var(--fastui-page); border-color: var(--fastui-border); }
+.status-signal { color: var(--fastui-secondary); flex-shrink: 0; }
+.status-signal-healthy { color: var(--fastui-success); }
+.status-signal-unhealthy { color: var(--fastui-danger); }
+.status-signal-behind { color: var(--fastui-warning); }
+.status-table { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: left; }
+.status-table th { font-size: 12px; font-weight: 500; color: var(--fastui-secondary); background: var(--fastui-page); padding: 14px 18px; }
+.status-table td { padding: 20px 18px; vertical-align: top; border-top: 1px solid var(--fastui-border); overflow-wrap: anywhere; }
+.status-table th:nth-child(1) { width: 21%; }
+.status-table th:nth-child(2) { width: 18%; }
+.status-table th:nth-child(3) { width: 27%; }
+.status-table th:nth-child(4) { width: 34%; }
+.status-message { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.status-history { max-height: 440px; overflow-y: auto; overscroll-behavior: contain; }
+.status-event { display: grid; gap: 10px; padding: 18px 20px; border-bottom: 1px solid var(--fastui-border); }
+.status-event:last-child { border-bottom: 0; }
+@media (max-width: 900px) {
+  .status-table, .status-table tbody, .status-table tr, .status-table td { display: block; width: 100%; }
+  .status-table thead { display: none; }
+  .status-table tr { padding: 16px; border-bottom: 1px solid var(--fastui-border); }
+  .status-table tr:last-child { border-bottom: 0; }
+  .status-table td { display: grid; grid-template-columns: minmax(95px, 27%) minmax(0, 1fr); gap: 12px; border: 0; padding: 10px 0; }
+  .status-table td::before { content: attr(data-label); font-size: 12px; color: var(--fastui-secondary); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .status-spinning { animation: status-spin 1.5s linear infinite; }
+  @keyframes status-spin { to { transform: rotate(360deg); } }
+}

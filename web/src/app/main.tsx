@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components -- This entry point mounts the router and does not export components. */
 import { text as t } from '../shared/copy'
 import { lazy, StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -7,6 +8,7 @@ import { migrateLegacyMemberSession } from '../shared/auth/member-session'
 import { productHref,products,workspaceHref } from '../shared/products'
 import '../styles/index.css'
 
+const StatusPage = lazy(() => import('../features/status/StatusPage'))
 const App = lazy(() => import('../features/workspace/WorkspacePage'))
 const PromoPage = lazy(() => import('../pages/promo/PromoPage'))
 
@@ -34,7 +36,7 @@ if (callback) {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <Suspense fallback={<main role="status">{t('common.loading')}</main>}>
-      {isWorkspace ? <App /> : isProductPage ? <PromoPage product={product} /> : <main className="route-not-found"><h1>{t('site.notFound.title')}</h1><p>{t('site.notFound.description')}</p><a href={import.meta.env.BASE_URL}>{t('site.overview')}</a><a href={workspaceHref}>{t('site.workspace')}</a></main>}
+      {relativePath === '/status' ? <StatusPage /> : isWorkspace ? <App /> : isProductPage ? <PromoPage product={product} /> : <main className="route-not-found"><h1>{t('site.notFound.title')}</h1><p>{t('site.notFound.description')}</p><a href={import.meta.env.BASE_URL}>{t('site.overview')}</a><a href={workspaceHref}>{t('site.workspace')}</a></main>}
       </Suspense>
     </StrictMode>,
   )
