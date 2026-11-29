@@ -31,6 +31,7 @@ jobs:
       VITE_FASTNEWS_URL: https://news.fastrd.io/
       VITE_FASTPPT_URL: https://ppt.fastrd.io
       VITE_FASTFIGURE_URL: https://figure.fastrd.io
+      VITE_AGENTHOST_URL: https://labs.fastrd.io/
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -112,6 +113,8 @@ jobs:
         VITE_FASTFIGURE_URL=https://figure.fastrd.io
         FASTPPT_PUBLIC_URL=https://ppt.fastrd.io
         FASTFIGURE_PUBLIC_URL=https://figure.fastrd.io
+        VITE_AGENTHOST_URL=https://labs.fastrd.io/
+        AGENTHOST_PUBLIC_URL=https://labs.fastrd.io/
         FASTTASK_PUBLIC_URL=https://task.fastrd.io
         FASTTASK_URL=http://127.0.0.1:10000
         FASTRESEARCH_FASTCAS_ISSUER=https://cas.fastrd.io

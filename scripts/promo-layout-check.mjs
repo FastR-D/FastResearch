@@ -7,7 +7,7 @@ import path from 'node:path'
 
 const origin = process.env.PROMO_CHECK_URL ?? 'http://127.0.0.1:5173/'
 const output = path.resolve(process.env.PROMO_CHECK_OUTPUT ?? 'test-results/promo-layout')
-const routes = ['', 'news', 'read', 'write', 'ppt', 'lab', 'task', 'insight', 'figure', 'cas', 'ui']
+const routes = ['', 'news', 'read', 'write', 'ppt', 'lab', 'task', 'insight', 'figure', 'agenthost', 'cas', 'ui']
 const viewports = [[320, 568], [320, 640], [390, 844], [640, 740], [641, 740], [768, 768], [900, 700], [844, 390], [1440, 900]]
 const errors = [], failures = []
 let checked = 0, compositingChecks = 0, nextViewport = 0

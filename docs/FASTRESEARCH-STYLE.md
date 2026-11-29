@@ -3,7 +3,7 @@
 ## 页面体系
 
 - `/`：FastResearch 总产品页。即使已有成员会话，也默认展示产品内容。
-- `/intro/news`、`/intro/read`、`/intro/write`、`/intro/ppt`、`/intro/lab`、`/intro/task`、`/intro/insight`、`/intro/figure`、`/intro/cas`、`/intro/ui`：各应用介绍。路径使用不带 fast 的短名称。
+- `/intro/news`、`/intro/read`、`/intro/write`、`/intro/ppt`、`/intro/lab`、`/intro/task`、`/intro/insight`、`/intro/figure`、`/intro/agenthost`、`/intro/cas`、`/intro/ui`：各应用介绍。路径使用不带 fast 的短名称。
 - `/workspace`：左侧工具导航，右侧在未登录或工具未部署时展示简介、进入按钮与部署状态；已登录且工具已部署时只展示跳转按钮和联动信息。今日任务、信箱、团队进度与管理功能放入侧栏，移除 footer。
 - `/intro` 兼容跳回 `/`，旧 `/fastppt` 页面跳转至 `/intro/ppt`；旧图片资产仍可访问。
 - 根路径的 FastCAS 回调、FastTask 登录参数与既有工作台锚点继续进入 `/workspace`。不迁移到 console。
@@ -33,7 +33,7 @@
 
 `GET /api/workspace/apps` 返回应用入口状态；`GET /api/workspace/apps/{id}/launch` 仅跳转到服务端登记的目标，不接受用户传入跳转地址，不生成或转发 Research 票据。FastNews、FastRead、FastWrite 使用各自 `/api/auth/fastcas/login`，FastTask 使用 `/api/v1/auth/fastcas/login`，由子应用与 CAS 完成认证并签发自己的会话。已有 CAS 会话时可复用认证；子应用仍须配置 CAS，并按自身规则关联账号。
 
-浏览器地址优先读取 `*_PUBLIC_URL`，随后使用对应 `VITE_*` 地址和服务地址；具体配置见 `.env.example`。FastPPT 与 FastFigure 使用服务端登记的 CAS 入口，FastLab 设备关联保留直接入口。可配置精确 `*_CAS_LOGIN_URL`；非法配置禁用进入按钮。未配置应用入口时显示说明。
+浏览器地址优先读取 `*_PUBLIC_URL`，随后使用对应 `VITE_*` 地址和服务地址；具体配置见 `.env.example`。FastPPT 与 FastFigure 使用服务端登记的 CAS 入口，FastLab 设备关联保留直接入口。AgentHost 的产品页为 `/intro/agenthost`，工作台入口为 `/workspace?tool=agenthost`；默认打开 `https://labs.fastrd.io/`，使用控制台自身登录。地址依次读取 `AGENTHOST_PUBLIC_URL`、`VITE_AGENTHOST_URL`、`AGENTHOST_URL`，不拼接 CAS 登录路径。可配置精确 `*_CAS_LOGIN_URL`；非法配置禁用进入按钮。未配置应用入口时显示说明。
 
 顶栏退出会调用 `/api/content/logout` 撤销当前 FastResearch 会话。CAS 账号认证继续要求原 Key 证明，保留独立的登录开关、关联开关和解绑流程。
 
@@ -43,7 +43,7 @@
 
 启动构建后的服务后，执行 `FASTRESEARCH_CHECK_URL=http://127.0.0.1:8787 npm run test:fastui`，覆盖深浅色、320/390/768/1024/1440px、管理员入口与移动侧栏关闭及焦点恢复。
 
-`FASTRESEARCH_CHECK_URL=http://127.0.0.1:8787 npm run test:workspace` 使用确定性 API fixture，覆盖深浅色、四视口、六个工具（含 FastFigure）、URL 与浏览器返回、任务进度、信箱切换与已读记录、团队与空状态、管理员长列表、分发名册编辑与带 revision 的保存请求，并验证侧栏全高、独立滚动、导航密度、模态框标题高度及登录/部署组合下的宣传内容显示。截图位于 `test-results/workspace-refactor/`。
+`FASTRESEARCH_CHECK_URL=http://127.0.0.1:8787 npm run test:workspace` 使用确定性 API fixture，覆盖深浅色、四视口、七个工具（含 FastFigure、AgentHost）、URL 与浏览器返回、任务进度、信箱切换与已读记录、团队与空状态、管理员长列表、分发名册编辑与带 revision 的保存请求，并验证侧栏全高、独立滚动、导航密度、模态框标题高度及登录/部署组合下的宣传内容显示。截图位于 `test-results/workspace-refactor/`。
 
 `npm run test:activity` 使用隔离服务验证真实个人 Key 登录，以及三个应用的 active/missing/unavailable 动态状态。浏览器可通过 `EDGE_PATH` 指定；工作台截图目录可通过 `FASTRESEARCH_CHECK_OUTPUT` 指定。
 
