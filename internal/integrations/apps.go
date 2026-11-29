@@ -41,6 +41,8 @@ func Apps() []App {
 		{"fast-ppt", "FastPPT", []string{"FASTPPT_PUBLIC_URL", "VITE_FASTPPT_URL"}, "https://ppt.fastrd.io", "api/auth/fastcas/login?returnTo=%2Fpanel", "FASTPPT_CAS_LOGIN_URL", []string{}},
 		{"fast-figure", "FastFigure", []string{"FASTFIGURE_PUBLIC_URL", "VITE_FASTFIGURE_URL"}, "https://figure.fastrd.io", "api/auth/fastcas/login?returnTo=%2Fpanel", "FASTFIGURE_CAS_LOGIN_URL", []string{}},
 		{"fast-lab", "FastLab", []string{"FASTLAB_PUBLIC_URL", "VITE_FASTLAB_URL"}, "", "", "FASTLAB_CAS_LOGIN_URL", []string{}},
+		// The AgentHost console has its own login; its CAS bearer API is not a browser login endpoint.
+		{"agenthost", "AgentHost", []string{"AGENTHOST_PUBLIC_URL", "VITE_AGENTHOST_URL", "AGENTHOST_URL"}, "https://labs.fastrd.io/", "", "", []string{}},
 		{"fast-task", "FastTask", []string{"FASTTASK_PUBLIC_URL", "VITE_FASTTASK_URL", "FASTTASK_URL"}, "", "api/v1/auth/fastcas/login", "FASTTASK_CAS_LOGIN_URL", []string{"activity", "tasks"}},
 	}
 	apps := []App{}

@@ -4,6 +4,7 @@ import "testing"
 
 func TestWorkspaceReturnTo(t *testing.T) {
 	for input, want := range map[string]string{
+		"/workspace?tool=agenthost":   "/workspace?tool=agenthost",
 		"/workspace?tool=fast-figure": "/workspace?tool=fast-figure",
 		"/workspace?tool=fast-ppt":    "/workspace?tool=fast-ppt",
 		"/workspace?tool=fast-read":   "/workspace?tool=fast-read",

@@ -139,7 +139,7 @@ func (s *Store) List(account, status string) ([]store.Object, error) {
 }
 func module(v any) bool {
 	switch store.String(v) {
-	case "fast-write", "fast-read", "fast-news", "fast-ppt", "fast-figure", "fast-lab":
+	case "fast-write", "fast-read", "fast-news", "fast-ppt", "fast-figure", "fast-lab", "agenthost":
 		return true
 	}
 	return false

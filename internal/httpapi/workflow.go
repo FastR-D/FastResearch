@@ -51,7 +51,7 @@ func normalizeWorkflow(b store.Object, source string) (store.Object, error) {
 	for _, v := range tasks {
 		t := object(v)
 		m := store.String(t["module"])
-		if m != "fast-write" && m != "fast-read" && m != "fast-news" && m != "fast-ppt" && m != "fast-figure" && m != "fast-lab" {
+		if m != "fast-write" && m != "fast-read" && m != "fast-news" && m != "fast-ppt" && m != "fast-figure" && m != "fast-lab" && m != "agenthost" {
 			return nil, fail(400, "任务模块无效")
 		}
 		title := store.String(t["title"])

@@ -40,7 +40,7 @@ try {
         case '/api/admin/me': json = { username: '测试管理员', expiresAt: 9999999999999 }; break
         case '/api/admin/keys': json = { keys: Array.from({ length: 60 }, (_, i) => ({ id: `key-${i}`, person: `研究员 ${i} ${longText}` })) }; break
         case '/api/auth/fastcas/status': json = { role: 'admin' }; break
-        case '/api/workspace/apps': json = { apps: ['fast-news', 'fast-read', 'fast-write', 'fast-ppt', 'fast-figure', 'fast-lab', 'planner'].map(id => ({ id, name: id === 'planner' ? '任务规划器' : id, configured: id !== 'fast-lab', auth: 'cas', capabilities: id === 'planner' ? ['activity','tasks'] : ['fast-news','fast-read','fast-write'].includes(id) ? ['activity'] : [], launchPath: `/api/workspace/apps/${id}/launch` })) }; break
+        case '/api/workspace/apps': json = { apps: ['fast-news', 'fast-read', 'fast-write', 'fast-ppt', 'fast-figure', 'agenthost', 'fast-lab', 'planner'].map(id => ({ id, name: id === 'planner' ? '任务规划器' : id, configured: id !== 'fast-lab', auth: id === 'agenthost' ? 'direct' : 'cas', capabilities: id === 'planner' ? ['activity','tasks'] : ['fast-news','fast-read','fast-write'].includes(id) ? ['activity'] : [], launchPath: `/api/workspace/apps/${id}/launch` })) }; break
         case '/api/workflow/team': json = { members: emptyTeam ? [] : team }; break
         case '/api/admin/fastinsight/roster':
           if (route.request().method() === 'PUT') {
@@ -62,7 +62,7 @@ try {
       assert.equal(await page.locator('h1').count(), 1)
       if (!new URL(page.url()).searchParams.has('view')) {
         const heading = await page.locator('h1').boundingBox()
-        const action = await page.getByRole('button', { name: /使用 CAS 进入|打开 Fast|正在读取/ }).boundingBox()
+        const action = await page.getByRole('button', { name: /使用 CAS 进入|打开 Fast|打开 AgentHost|正在读取/ }).boundingBox()
         assert.ok(action.x >= heading.x + heading.width - 1, 'launch action must sit beside the title')
         assert.ok(Math.abs(action.y + action.height / 2 - heading.y - heading.height / 2) <= 1, 'title and launch action should align vertically')
       }
@@ -158,16 +158,16 @@ try {
     assert.equal(await page.getByRole('button', { name: '使用 CAS 进入', exact: true }).isEnabled(), true)
     assert.equal(await page.locator('link[rel=stylesheet]').evaluateAll(links => links.some(link => link.href.includes('PromoPage'))), false)
     await page.screenshot({ path: path.join(output, `${colorScheme}-${width}-tool.png`), fullPage: true })
-    for (const name of ['FastRead', 'FastWrite', 'FastPPT', 'FastFigure', 'FastLab']) {
+    for (const name of ['FastRead', 'FastWrite', 'FastPPT', 'FastFigure', 'AgentHost', 'FastLab']) {
       await nav(name)
       await page.getByRole('heading', { name, exact: true, level: 1 }).waitFor()
-      assert.equal(await page.locator('header').getByRole('link', { name, exact: true }).getAttribute('href'), `/intro/${name.slice(4).toLowerCase()}`)
+      assert.equal(await page.locator('header').getByRole('link', { name, exact: true }).getAttribute('href'), `/intro/${name === 'AgentHost' ? 'agenthost' : name.slice(4).toLowerCase()}`)
       await assertLayout()
-      if (name === 'FastFigure') {
+      if (name === 'FastFigure' || name === 'AgentHost') {
         const popup = page.waitForEvent('popup')
-        await page.getByRole('button', { name: '使用 CAS 进入', exact: true }).click()
+        await page.getByRole('button', { name: name === 'AgentHost' ? '打开 AgentHost' : '使用 CAS 进入', exact: true }).click()
         const appPage = await popup
-        await appPage.waitForURL('**/api/workspace/apps/fast-figure/launch')
+        await appPage.waitForURL(`**/api/workspace/apps/${name === 'AgentHost' ? 'agenthost' : 'fast-figure'}/launch`)
         assert.equal(await appPage.evaluate(() => window.opener === null), true)
         await appPage.close()
       }

@@ -29,7 +29,7 @@ const guestContext = async options => {
   })
   return context
 }
-const apps = ['news', 'read', 'write', 'ppt', 'lab', 'task', 'insight', 'figure', 'cas', 'ui']
+const apps = ['news', 'read', 'write', 'ppt', 'lab', 'task', 'insight', 'figure', 'agenthost', 'cas', 'ui']
 const results = []
 const errors = []
 const noOverflow = async page => assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('.story-scroll').scrollWidth <= innerWidth), true)
@@ -69,7 +69,7 @@ try {
       const image = page.locator(`#chapter-${index} img`)
       if (await image.count()) await image.evaluate(img => img.decode())
     }
-    assert.equal(await page.locator('.story-directory a').count(), 10)
+    assert.equal(await page.locator('.story-directory a').count(), apps.length)
     for (const id of apps) assert.equal(await page.locator(`.story-directory a[href="${new URL(`intro/${id}`, origin).pathname}"]`).count(), 1)
     const menu = page.getByRole('button', { name: '打开产品菜单' })
     await menu.click()
@@ -112,12 +112,13 @@ try {
     const page = await context.newPage()
     page.on('pageerror', error => errors.push(error.message))
     await page.goto(new URL(`intro/${id}`, origin).href, { waitUntil: 'networkidle' })
+    if (id === 'agenthost') assert.equal(await page.locator('#chapter-0 .story-actions a').getAttribute('href'), `${workspaceUrl.pathname}?tool=agenthost`)
     const chapterCount = id === 'ppt' ? 5 : 4
     assert.equal(await page.locator('.story-screen').count(), chapterCount)
     assert.equal(await page.locator('h1').count(), 1)
     assert.equal(await page.locator('html').getAttribute('lang'), 'zh-CN')
     for (let index = 0; index < chapterCount; index++) { await chapter(page, index); await noOverflow(page) }
-    if (['read', 'ppt', 'figure'].includes(id)) {
+    if (['read', 'ppt', 'figure', 'agenthost'].includes(id)) {
       await chapter(page, 0)
       await page.screenshot({ path: path.join(output, `${id}-${width}.png`) })
     }
@@ -136,9 +137,9 @@ try {
   assert.equal(new URL(page.url()).pathname, new URL('intro/ppt', origin).pathname)
   await page.goto(new URL('?fastcas=failed', origin).href, { waitUntil: 'networkidle' })
   assert.equal(new URL(page.url()).pathname, workspaceUrl.pathname)
-  for (const tool of ['fast-read', 'fast-write', 'fast-ppt', 'fast-figure', 'fast-lab']) {
+  for (const tool of ['fast-read', 'fast-write', 'fast-ppt', 'fast-figure', 'fast-lab', 'agenthost']) {
     await page.goto(`${workspaceUrl}?tool=${tool}`, { waitUntil: 'networkidle' })
-    assert.equal(await page.getByRole('navigation', { name: '科研工具', exact: true }).locator('[aria-current=page]').innerText().then(text => text.includes({ 'fast-read': 'FastRead', 'fast-write': 'FastWrite', 'fast-ppt': 'FastPPT', 'fast-figure': 'FastFigure', 'fast-lab': 'FastLab' }[tool])), true)
+    assert.equal(await page.getByRole('navigation', { name: '科研工具', exact: true }).locator('[aria-current=page]').innerText().then(text => text.includes({ 'fast-read': 'FastRead', 'fast-write': 'FastWrite', 'fast-ppt': 'FastPPT', 'fast-figure': 'FastFigure', 'fast-lab': 'FastLab', 'agenthost': 'AgentHost' }[tool])), true)
   }
   await page.goto(`${workspaceUrl}?view=insight`, { waitUntil: 'networkidle' })
   assert.equal(await page.getByRole('region', { name: 'FASTINSIGHT · 学术文献速递', exact: true }).isVisible(), true)
