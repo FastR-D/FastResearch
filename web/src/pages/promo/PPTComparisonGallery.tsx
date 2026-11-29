@@ -1,6 +1,7 @@
 import { text as t } from '../../shared/copy'
 import { ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react'
 import { useState } from 'react'
+import { Button } from '@fastrd/ui-react'
 import './ppt-comparison-gallery.css'
 
 const examples = [
@@ -17,7 +18,7 @@ export default function PPTComparisonGallery() {
 
   return <div className="ppt-gallery" role="region" aria-label={t('promo.gallery.title')}>
     <div className="ppt-gallery-choices" role="group" aria-label={t('promo.gallery.choicesAria')}>
-      {examples.map((item, index) => <button key={item.id} type="button" aria-pressed={selected === index} onClick={() => setSelected(index)}>{item.label}</button>)}
+      {examples.map((item, index) => <Button variant="secondary" key={item.id} type="button" aria-pressed={selected === index} onClick={() => setSelected(index)}>{item.label}</Button>)}
     </div>
     <div className="ppt-gallery-pair" key={example.id}>
       {(['before', 'after'] as const).map(version => {
@@ -32,8 +33,8 @@ export default function PPTComparisonGallery() {
     <div className="ppt-gallery-footer">
       <p aria-live="polite" aria-atomic="true"><span>{String(selected + 1).padStart(2, '0')} / 04</span>{example.title}</p>
       <div className="ppt-gallery-arrows">
-        <button type="button" onClick={() => change(-1)} aria-label={t('promo.gallery.previous')}><ChevronLeft size={18} /></button>
-        <button type="button" onClick={() => change(1)} aria-label={t('promo.gallery.next')}><ChevronRight size={18} /></button>
+        <Button variant="secondary" type="button" onClick={() => change(-1)} aria-label={t('promo.gallery.previous')}><ChevronLeft size={18} /></Button>
+        <Button variant="secondary" type="button" onClick={() => change(1)} aria-label={t('promo.gallery.next')}><ChevronRight size={18} /></Button>
       </div>
     </div>
   </div>

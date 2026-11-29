@@ -114,7 +114,7 @@ export const products: Product[] = [
     title: [t('products.figure.title.1'), t('products.figure.title.2')],
     description: t('products.figure.description'),
     promise: t('products.figure.promise'),
-    points: [t('products.figure.points.1'), t('products.figure.points.2'), t('products.figure.points.3')], href: import.meta.env.VITE_FASTFIGURE_URL || 'https://figure.fastrd.io/', steps: [t('products.figure.steps.1'), t('products.figure.steps.2'), t('products.figure.steps.3'), t('products.figure.steps.4')],
+    points: [t('products.figure.points.1'), t('products.figure.points.2'), t('products.figure.points.3')], tool: 'fast-figure', steps: [t('products.figure.steps.1'), t('products.figure.steps.2'), t('products.figure.steps.3'), t('products.figure.steps.4')],
     features: [
       { title: t('products.figure.features.1.title'), body: t('products.figure.features.1.body') },
       { title: t('products.figure.features.2.title'), body: t('products.figure.features.2.body') },

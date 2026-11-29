@@ -29,7 +29,8 @@ jobs:
       VITE_WRITE_URL: https://write.fastrd.io
       VITE_FASTTASK_URL: https://task.fastrd.io
       VITE_FASTNEWS_URL: https://news.fastrd.io/
-      VITE_FASTPPT_URL: /fastppt/
+      VITE_FASTPPT_URL: https://ppt.fastrd.io
+      VITE_FASTFIGURE_URL: https://figure.fastrd.io
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -34,12 +34,12 @@ func (a *Server) gateway(w http.ResponseWriter, r *http.Request) bool {
 		_, _ = w.Write([]byte(`<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>FastInsight</title><main><h1>FastInsight</h1><p>通过飞书机器人收集和整理研究资料。</p><a href="https://fastrd.io/workspace">打开 FastResearch</a></main></html>`))
 		return true
 	}
-	ports := map[string]string{"cas.fastrd.io": "8900", "task.fastrd.io": "10000", "read.fastrd.io": "8584", "write.fastrd.io": "3003", "news.fastrd.io": "8788", "figure.fastrd.io": "5178", "fastlabs.fastrd.io": "8789"}
+	ports := map[string]string{"cas.fastrd.io": "8900", "task.fastrd.io": "10000", "read.fastrd.io": "8584", "write.fastrd.io": "3003", "news.fastrd.io": "8788", "figure.fastrd.io": "5178", "ppt.fastrd.io": "4318", "fastlabs.fastrd.io": "8789"}
 	port, ok := ports[host]
 	if !ok {
 		return false
 	}
-	protected := host == "figure.fastrd.io" || host == "fastlabs.fastrd.io"
+	protected := host == "fastlabs.fastrd.io"
 	if protected {
 		if r.Header.Get("Origin") != "" && r.Header.Get("Origin") != "https://"+host {
 			write(w, 403, map[string]string{"error": "不允许跨站访问预览环境"})

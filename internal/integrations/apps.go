@@ -38,7 +38,8 @@ func Apps() []App {
 		{"fast-news", "FastNews", []string{"FASTNEWS_PUBLIC_URL", "VITE_FASTNEWS_URL", "FASTNEWS_URL"}, "http://127.0.0.1:4173", "api/auth/fastcas/login", "FASTNEWS_CAS_LOGIN_URL", []string{"activity"}},
 		{"fast-read", "FastRead", []string{"FASTREAD_PUBLIC_URL", "VITE_READ_URL", "FASTREAD_URL"}, "http://127.0.0.1:3015", "api/auth/fastcas/login", "FASTREAD_CAS_LOGIN_URL", []string{"activity"}},
 		{"fast-write", "FastWrite", []string{"FASTWRITE_PUBLIC_URL", "VITE_WRITE_URL", "FASTWRITE_URL"}, "http://127.0.0.1:3003", "api/auth/fastcas/login?returnTo=%2Fpanel", "FASTWRITE_CAS_LOGIN_URL", []string{"activity"}},
-		{"fast-ppt", "FastPPT", []string{"FASTPPT_PUBLIC_URL", "VITE_FASTPPT_URL"}, "", "", "FASTPPT_CAS_LOGIN_URL", []string{}},
+		{"fast-ppt", "FastPPT", []string{"FASTPPT_PUBLIC_URL", "VITE_FASTPPT_URL"}, "https://ppt.fastrd.io", "api/auth/fastcas/login?returnTo=%2Fpanel", "FASTPPT_CAS_LOGIN_URL", []string{}},
+		{"fast-figure", "FastFigure", []string{"FASTFIGURE_PUBLIC_URL", "VITE_FASTFIGURE_URL"}, "https://figure.fastrd.io", "api/auth/fastcas/login?returnTo=%2Fpanel", "FASTFIGURE_CAS_LOGIN_URL", []string{}},
 		{"fast-lab", "FastLab", []string{"FASTLAB_PUBLIC_URL", "VITE_FASTLAB_URL"}, "", "", "FASTLAB_CAS_LOGIN_URL", []string{}},
 		{"fast-task", "FastTask", []string{"FASTTASK_PUBLIC_URL", "VITE_FASTTASK_URL", "FASTTASK_URL"}, "", "api/v1/auth/fastcas/login", "FASTTASK_CAS_LOGIN_URL", []string{"activity", "tasks"}},
 	}

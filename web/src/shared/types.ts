@@ -1,5 +1,5 @@
 import type { BookOpenText } from 'lucide-react';
-export type EntryId = 'fast-write' | 'fast-read' | 'fast-news' | 'fast-ppt' | 'fast-lab'
+export type EntryId = 'fast-write' | 'fast-read' | 'fast-news' | 'fast-ppt' | 'fast-figure' | 'fast-lab'
 export type WorkflowModule = EntryId
 export type Entry = { id: EntryId; name: string; label: string; description: string; Icon: typeof BookOpenText; url?: string; tone: string }
 export type BearerSession = { token: string }

@@ -327,7 +327,7 @@ func WorkspaceReturnTo(raw string) string {
 		q.Set("view", view)
 	default:
 		switch tool := u.Query().Get("tool"); tool {
-		case "fast-news", "fast-read", "fast-write", "fast-ppt", "fast-lab":
+		case "fast-news", "fast-read", "fast-write", "fast-ppt", "fast-figure", "fast-lab":
 			q.Set("tool", tool)
 		}
 	}

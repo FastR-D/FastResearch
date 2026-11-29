@@ -365,7 +365,7 @@
   "products.task.title.1": "把长期目标，",
   "products.task.title.2": "变成今天的一步。",
   "products.ui.category": "统一交互基础",
-  "products.ui.description": "FastUI 0.3.0 为系列应用提供语义色彩、基础控件与工作台组件。在产品自己的表达之下，延续一致的操作习惯。",
+  "products.ui.description": "FastUI 为系列应用提供语义色彩、基础控件与工作台组件。在产品自己的表达之下，延续一致的操作习惯。",
   "products.ui.features.1.body": "通过主题 token 统一浅色、深色与交互状态。",
   "products.ui.features.1.title": "同一套语义基础",
   "products.ui.features.2.body": "用原生表单、对话框、工具栏与分段控件承接常见操作。",
@@ -731,5 +731,18 @@
   "routing.reloadConflict": "放弃本地修改并加载最新配置",
   "routing.retry": "重新加载",
   "routing.receiverRef": "Research 收件账号",
-  "routing.receiverPlaceholder": "用于信箱投递的账号 ID（account_…）"
+  "routing.receiverPlaceholder": "用于信箱投递的账号 ID（account_…）",
+  "entry.fast-figure.name": "FastFigure",
+  "entry.fast-figure.label": "科研绘图",
+  "entry.fast-figure.description": "管理图件项目，在浏览器编辑并通过统一 Harness 生成候选图。",
+  "figure.preview.label": "方法图示意",
+  "figure.preview.alt": "研究数据与背景输入方法模块，产生可视化结果的方法图示意",
+  "figure.preview.input": "研究数据",
+  "figure.preview.context": "背景知识",
+  "figure.preview.method": "研究方法",
+  "figure.preview.output": "结果分析",
+  "figure.preview.caption": "结构、连接与图表，在同一张图中表达研究逻辑。",
+  "workspace.ready": "{{name}} 入口已就绪",
+  "workspace.handoff": "通过上方入口打开应用，继续你的研究工作。",
+  "workspace.available": "已配置"
 }
