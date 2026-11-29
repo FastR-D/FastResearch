@@ -61,3 +61,19 @@
   .ppt-gallery-slide img { max-height: 17svh; }
   .ppt-gallery-pair { gap: 8px; }
 }
+
+/* Budget gallery media height for the heading, controls and chapter footer. */
+@media (min-width: 641px) and (max-height: 740px) {
+  .ppt-gallery-slide img { max-height: 32svh; }
+  .story-screen--gallery .story-grid { gap: 16px; padding-top: 20px; padding-bottom: 64px; }
+}
+@media (min-width: 641px) and (max-height: 500px) {
+  .story-screen--gallery .story-grid { gap: 8px; padding-top: 8px; padding-bottom: 36px; }
+  .story-screen--gallery .story-copy h2 { font-size: 22px; }
+  .story-screen--gallery .story-eyebrow { margin-bottom: 4px; }
+  .story-screen--gallery .story-description { margin-top: 4px !important; font-size: 12px; }
+  .ppt-gallery-choices { margin-bottom: 6px; }
+  .ppt-gallery-slide figcaption { padding: 5px 10px; }
+  .ppt-gallery-slide img { max-height: 18svh; }
+  .ppt-gallery-footer { margin-top: 6px; }
+}

@@ -1,7 +1,7 @@
 import { text as t } from '../../shared/copy'
 import { MetricBlock } from '../../shared/ui/MetricBlock'
 import { PanelBody, PanelHeading } from '../../shared/ui/WorkspaceLayout'
-import { Alert, Button, EmptyState, Loading, Section } from '@fastrd/ui-react'
+import { Alert, Button, EmptyState, Loading, Card } from '@fastrd/ui-react'
 import { ArrowUpRight, Bell, BookOpenText, FileText, MessageSquare, RefreshCw } from 'lucide-react'
 import { apiUrl } from '../../shared/api/client'
 import { formatTime } from '../../shared/lib/format'
@@ -16,7 +16,7 @@ export function AppActivityPanel({ appId, name, member, onLogin }: { appId: stri
     'fast-write': t('activity.description.fast-write'),
   }
   const Icon = appId === 'fast-write' ? MessageSquare : appId === 'fast-read' ? BookOpenText : Bell
-  return <Section aria-label={t('activity.regionAria', { name: name })}>
+  return <Card role="region" className="overflow-hidden" aria-label={t('activity.regionAria', { name: name })}>
     <PanelHeading><Icon size={16} /><h3>{t('activity.title')}</h3>{member && <Button variant="icon" aria-label={t('activity.refreshAria', { name: name })} onClick={refresh}><RefreshCw size={15} /></Button>}</PanelHeading>
     <PanelBody>
       {!member && <p>{descriptions[appId]}</p>}
@@ -31,5 +31,5 @@ export function AppActivityPanel({ appId, name, member, onLogin }: { appId: stri
           {activity.accountState === 'requires_cas' && <a className="fastui-button fastui-button--secondary whitespace-normal" href={apiUrl('/api/auth/fastcas/login')}>{t('activity.loginLinkedCAS')}<ArrowUpRight size={14} className="shrink-0" /></a>}
         </div>}
     </PanelBody>
-  </Section>
+  </Card>
 }

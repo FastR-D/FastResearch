@@ -47,10 +47,28 @@ try {
     const s = await scenario(options)
     await s.page.locator('#workspace-content').waitFor()
     assert.equal(s.renewal(), null, JSON.stringify(options))
-    if (options.teamFails) assert.equal(await s.page.getByRole('button', { name: '退出登录', exact: true }).count(), 1)
+    if (options.teamFails) {
+      await s.page.getByRole('button', { name: '账号与设置', exact: true }).click()
+      assert.equal(await s.page.getByRole('menuitem', { name: '退出登录', exact: true }).count(), 1)
+    }
     assert.deepEqual(s.errors, [])
     await s.context.close()
   }
+  for (const next of ['/workspace?tool=fast-figure', '/workspace?view=today&app=planner']) {
+    const s = await scenario({ expired: true, next })
+    await s.page.getByRole('button', { name: '登录', exact: true }).click()
+    await s.page.getByRole('heading', { name: 'CAS renewal', exact: true }).waitFor()
+    assert.equal(s.renewal().searchParams.get('next'), next)
+    assert.equal(await s.page.getByRole('dialog').count(), 0)
+    assert.deepEqual(s.errors, [])
+    await s.context.close()
+  }
+  const disabled = await scenario({ expired: true, available: false })
+  await disabled.page.getByRole('button', { name: '登录', exact: true }).click()
+  assert.equal(disabled.renewal(), null)
+  assert.equal(await disabled.page.getByRole('dialog').count(), 0)
+  await disabled.page.getByText('当前部署尚未启用 CAS 认证', { exact: true }).waitFor()
+  await disabled.context.close()
   const stale = await scenario({ expired: true, hint: true })
   await stale.page.getByRole('heading', { name: 'CAS renewal', exact: true }).waitFor()
   assert.equal(stale.renewal().searchParams.get('next'), stale.next)

@@ -4,6 +4,8 @@ import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+import { readFileSync } from 'node:fs'
+const copy = JSON.parse(readFileSync(new URL('../web/src/i18n.json', import.meta.url), 'utf8'))
 
 const executablePath = [process.env.EDGE_PATH, '/usr/bin/google-chrome',
   'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
@@ -16,6 +18,17 @@ const workspaceUrl = new URL('workspace', origin)
 const output = path.resolve(process.env.PROMO_CHECK_OUTPUT ?? 'test-results/promo')
 mkdirSync(output, { recursive: true })
 const browser = await chromium.launch({ executablePath, headless: true })
+const guestContext = async options => {
+  const context = await browser.newContext(options)
+  await context.route('**/api/**', route => {
+    const pathname = new URL(route.request().url()).pathname
+    if (!pathname.startsWith('/api/')) return route.continue()
+    if (pathname === '/api/content/me') return route.fulfill({ status: 401, json: { error: '请先登录' } })
+    if (pathname === '/api/auth/fastcas/available') return route.fulfill({ json: { enabled: true, login_enabled: true } })
+    return route.fulfill({ json: { apps: [], members: [] } })
+  })
+  return context
+}
 const apps = ['news', 'read', 'write', 'ppt', 'lab', 'task', 'insight', 'figure', 'cas', 'ui']
 const results = []
 const errors = []
@@ -28,7 +41,7 @@ async function chapter(page, index) {
 try {
   // Old saved English preferences must have no effect on this Chinese-only UI.
   for (const width of [320, 390, 768, 1024, 1440]) {
-    const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce' })
+    const context = await guestContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce' })
     await context.addInitScript(() => localStorage.setItem('fastresearch-locale', 'en-US'))
     const page = await context.newPage()
     page.on('pageerror', error => errors.push(error.message))
@@ -44,7 +57,7 @@ try {
     assert.equal(await page.locator('h1').count(), 1)
     assert.equal(await page.locator('.story-screen').count(), 6)
     assert.equal(await page.locator('.promo-lang').count(), 0)
-    assert.match(await page.locator('h1').innerText(), /连成下一次突破/)
+    assert.ok((await page.locator('h1').innerText()).includes(copy['promo.chapters.start.title.1']))
     await noOverflow(page)
     const geometry = await page.locator('.story-nav').evaluate(el => ({ width: el.clientWidth, viewport: innerWidth }))
     assert.equal(geometry.width, width)
@@ -95,7 +108,7 @@ try {
   }
 
   for (const width of [390, 1440]) for (const id of apps) {
-    const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce' })
+    const context = await guestContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce' })
     const page = await context.newPage()
     page.on('pageerror', error => errors.push(error.message))
     await page.goto(new URL(`intro/${id}`, origin).href, { waitUntil: 'networkidle' })
@@ -104,7 +117,7 @@ try {
     assert.equal(await page.locator('h1').count(), 1)
     assert.equal(await page.locator('html').getAttribute('lang'), 'zh-CN')
     for (let index = 0; index < chapterCount; index++) { await chapter(page, index); await noOverflow(page) }
-    if (['read', 'ppt'].includes(id)) {
+    if (['read', 'ppt', 'figure'].includes(id)) {
       await chapter(page, 0)
       await page.screenshot({ path: path.join(output, `${id}-${width}.png`) })
     }
@@ -115,16 +128,17 @@ try {
     console.log(`ok /intro/${id} / ${width}px`)
   }
 
-  const page = await browser.newPage()
+  const routeContext = await guestContext()
+  const page = await routeContext.newPage()
   await page.goto(new URL('intro', origin).href, { waitUntil: 'networkidle' })
   assert.equal(new URL(page.url()).pathname, origin.pathname)
   await page.goto(new URL('fastppt/', origin).href, { waitUntil: 'networkidle' })
   assert.equal(new URL(page.url()).pathname, new URL('intro/ppt', origin).pathname)
   await page.goto(new URL('?fastcas=failed', origin).href, { waitUntil: 'networkidle' })
   assert.equal(new URL(page.url()).pathname, workspaceUrl.pathname)
-  for (const tool of ['fast-read', 'fast-write', 'fast-ppt', 'fast-lab']) {
+  for (const tool of ['fast-read', 'fast-write', 'fast-ppt', 'fast-figure', 'fast-lab']) {
     await page.goto(`${workspaceUrl}?tool=${tool}`, { waitUntil: 'networkidle' })
-    assert.equal(await page.getByRole('navigation', { name: '科研工具', exact: true }).locator('[aria-current=page]').innerText().then(text => text.includes({ 'fast-read': 'FastRead', 'fast-write': 'FastWrite', 'fast-ppt': 'FastPPT', 'fast-lab': 'FastLab' }[tool])), true)
+    assert.equal(await page.getByRole('navigation', { name: '科研工具', exact: true }).locator('[aria-current=page]').innerText().then(text => text.includes({ 'fast-read': 'FastRead', 'fast-write': 'FastWrite', 'fast-ppt': 'FastPPT', 'fast-figure': 'FastFigure', 'fast-lab': 'FastLab' }[tool])), true)
   }
   await page.goto(`${workspaceUrl}?view=insight`, { waitUntil: 'networkidle' })
   assert.equal(await page.getByRole('region', { name: 'FASTINSIGHT · 学术文献速递', exact: true }).isVisible(), true)
@@ -132,7 +146,7 @@ try {
   assert.equal(await page.locator('.route-not-found').isVisible(), true)
   await page.close()
 
-  const reduced = await browser.newContext({ reducedMotion: 'reduce', colorScheme: 'dark' })
+  const reduced = await guestContext({ reducedMotion: 'reduce', colorScheme: 'dark' })
   const reducedPage = await reduced.newPage()
   await reducedPage.goto(origin.href, { waitUntil: 'networkidle' })
   assert.equal(await reducedPage.locator('.story-page').getAttribute('data-fastui-theme'), 'light')
@@ -142,7 +156,7 @@ try {
   await chapter(reducedPage, 3)
   await reduced.close()
 
-  const offline = await browser.newContext()
+  const offline = await guestContext()
   const offlinePage = await offline.newPage()
   await offlinePage.route('**/promo/*.webp*', route => route.abort())
   await offlinePage.goto(new URL('intro/read', origin).href, { waitUntil: 'networkidle' })

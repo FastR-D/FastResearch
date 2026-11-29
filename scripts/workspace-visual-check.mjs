@@ -20,6 +20,7 @@ const items = Array.from({ length: 20 }, (_, i) => ({ id: `paper-${i}`, title: `
 try {
   for (const colorScheme of ['light', 'dark']) for (const width of [320, 390, 768, 1440]) {
     const context = await browser.newContext({ colorScheme, viewport: { width, height: 960 }, isMobile: width < 768, hasTouch: width < 768 })
+    await context.route('**/api/workspace/apps/*/launch', route => route.fulfill({ contentType: 'text/html', body: '<p>Application launch fixture</p>' }))
     const page = await context.newPage()
     page.on('pageerror', error => errors.push(error.message))
     let roster = { keywords: ['Agent', 'Security'], members: [{ id: 'm1', name: '研究员', feishu_open_id: 'ou_test' }], directions: [{ id: 'd1', name: '原方向', keywords: ['Agent'], owners: [{ id: 'm1', name: '研究员', feishu_open_id: 'ou_test' }] }] }
@@ -29,6 +30,7 @@ try {
     let signedIn = true
     await page.route('**/api/**', async route => {
       const url = new URL(route.request().url())
+      if (!url.pathname.startsWith('/api/')) return route.continue()
       let json
       switch (url.pathname) {
         case '/api/auth/fastcas/available': json = { enabled: true, login_enabled: true, legacy_key_enabled: true }; break
@@ -38,7 +40,7 @@ try {
         case '/api/admin/me': json = { username: '测试管理员', expiresAt: 9999999999999 }; break
         case '/api/admin/keys': json = { keys: Array.from({ length: 60 }, (_, i) => ({ id: `key-${i}`, person: `研究员 ${i} ${longText}` })) }; break
         case '/api/auth/fastcas/status': json = { role: 'admin' }; break
-        case '/api/workspace/apps': json = { apps: ['fast-news', 'fast-read', 'fast-write', 'fast-ppt', 'fast-lab', 'planner'].map(id => ({ id, name: id === 'planner' ? '任务规划器' : id, configured: id !== 'fast-lab', auth: 'cas', capabilities: id === 'planner' ? ['activity','tasks'] : ['fast-news','fast-read','fast-write'].includes(id) ? ['activity'] : [], launchPath: `/api/workspace/apps/${id}/launch` })) }; break
+        case '/api/workspace/apps': json = { apps: ['fast-news', 'fast-read', 'fast-write', 'fast-ppt', 'fast-figure', 'fast-lab', 'planner'].map(id => ({ id, name: id === 'planner' ? '任务规划器' : id, configured: id !== 'fast-lab', auth: 'cas', capabilities: id === 'planner' ? ['activity','tasks'] : ['fast-news','fast-read','fast-write'].includes(id) ? ['activity'] : [], launchPath: `/api/workspace/apps/${id}/launch` })) }; break
         case '/api/workflow/team': json = { members: emptyTeam ? [] : team }; break
         case '/api/admin/fastinsight/roster':
           if (route.request().method() === 'PUT') {
@@ -49,6 +51,7 @@ try {
           }
           json = { roster, revision, storage: 'database' }; break
         default:
+          if (url.pathname.endsWith('/launch')) return route.fulfill({ contentType: 'text/html', body: '<p>Application launch fixture</p>' })
           if (url.pathname.endsWith('/activity')) json = { tasks: url.pathname.includes('/planner/') ? today : undefined, appId: url.pathname.split('/')[4], accountState: 'active', metrics: [{ id: 'updates', label: '未读动态', value: 3 }], items: [{ id: 'update', title: longText, description: longText, kind: 'comment', path: 'https://example.test/update' }] }
           else throw new Error(`Unexpected fixture request: ${route.request().method()} ${url.pathname}`)
       }
@@ -82,6 +85,11 @@ try {
         assert.ok(Math.abs(layout.sidebarBottom - layout.viewport) <= 1)
         assert.ok(layout.rowHeight >= 44)
         assert.equal(layout.navFont, '14px')
+        const active = page.locator('#workspace-sidebar .research-nav-button[aria-current="page"]')
+        if (await active.count()) {
+          const style = await active.evaluate(el => ({ radius: getComputedStyle(el).borderRadius, shadow: getComputedStyle(el).boxShadow, weight: getComputedStyle(el).fontWeight }))
+          assert.deepEqual(style, { radius: '11px', shadow: 'none', weight: '600' })
+        }
       }
     }
     const nav = async label => {
@@ -92,7 +100,9 @@ try {
     await page.getByRole('region', { name: 'FastNews 个人动态', exact: true }).getByText(longText, { exact: true }).first().waitFor()
     await assertLayout()
     const header = page.locator('header')
-    assert.equal(await header.getByRole('button', { name: 'CAS认证', exact: true }).count(), 1)
+    await header.getByRole('button', { name: '账号与设置', exact: true }).click()
+    assert.equal(await header.getByRole('menuitem', { name: 'CAS认证', exact: true }).count(), 1)
+    await page.keyboard.press('Escape')
     if (width < 768) {
       const menu = header.getByRole('button', { name: '工具导航', exact: true })
       const drawer = page.getByRole('dialog', { name: '工具导航', exact: true })
@@ -131,9 +141,8 @@ try {
     }
     const brandRadius = () => page.locator('.story-brand-mark').evaluate(mark => getComputedStyle(mark).borderRadius)
     assert.equal(await brandRadius(), '6px')
-    const accountName = page.locator('header strong').getByText('测试管理员', { exact: true })
-    assert.ok(await accountName.evaluate(name => Number(getComputedStyle(name).fontWeight) >= 700))
-    assert.equal(await accountName.locator('xpath=preceding-sibling::*').innerText(), '测')
+    assert.equal(await header.locator('.rd-account-trigger-name').innerText(), '测试管理员')
+    assert.equal(await header.locator('.rd-account-avatar').innerText(), '测')
     const metric = page.getByRole('region', { name: 'FastNews 个人动态', exact: true }).locator('dl > div').first()
     const metricStyle = await metric.evaluate(el => {
       const label = el.querySelector('dt'), number = el.querySelector('dd')
@@ -149,11 +158,19 @@ try {
     assert.equal(await page.getByRole('button', { name: '使用 CAS 进入', exact: true }).isEnabled(), true)
     assert.equal(await page.locator('link[rel=stylesheet]').evaluateAll(links => links.some(link => link.href.includes('PromoPage'))), false)
     await page.screenshot({ path: path.join(output, `${colorScheme}-${width}-tool.png`), fullPage: true })
-    for (const name of ['FastRead', 'FastWrite', 'FastPPT', 'FastLab']) {
+    for (const name of ['FastRead', 'FastWrite', 'FastPPT', 'FastFigure', 'FastLab']) {
       await nav(name)
       await page.getByRole('heading', { name, exact: true, level: 1 }).waitFor()
       assert.equal(await page.locator('header').getByRole('link', { name, exact: true }).getAttribute('href'), `/intro/${name.slice(4).toLowerCase()}`)
       await assertLayout()
+      if (name === 'FastFigure') {
+        const popup = page.waitForEvent('popup')
+        await page.getByRole('button', { name: '使用 CAS 进入', exact: true }).click()
+        const appPage = await popup
+        await appPage.waitForURL('**/api/workspace/apps/fast-figure/launch')
+        assert.equal(await appPage.evaluate(() => window.opener === null), true)
+        await appPage.close()
+      }
     }
     assert.equal(await page.getByRole('button', { name: '使用 CAS 进入', exact: true }).isDisabled(), true)
     await page.getByText('当前部署尚未配置该工具入口。', { exact: true }).waitFor()
@@ -215,11 +232,7 @@ try {
       assert.equal(await memberDetail.getByText('成员乙的专属任务').count(), 1)
       assert.equal(await memberDetail.getByText('我的流程任务', { exact: false }).count(), 0)
       assert.equal(await memberNav.getByRole('button', { name: '成员乙' }).getAttribute('aria-current'), 'true')
-      const primaryColor = await accountName.locator('xpath=preceding-sibling::*').evaluate(el => getComputedStyle(el).backgroundColor)
-      await page.waitForFunction(color => {
-        const active = document.querySelector('button[aria-controls="team-member-detail"][aria-current="true"]')
-        return active && getComputedStyle(active).backgroundColor === color
-      }, primaryColor)
+      assert.equal(await memberNav.getByRole('button', { name: '成员乙', exact: true }).evaluate(el => el.classList.contains('fastui-button--primary')), true)
       await page.mouse.wheel(0, -220)
       await memberHeading('测试管理员').waitFor()
       await memberNav.hover()
@@ -250,7 +263,7 @@ try {
     assert.equal(await directionDialog.getByLabel('研究方向', { exact: true }).evaluate(el => el === document.activeElement), true)
     await directionDialog.getByRole('checkbox', { name: 'Security', exact: true }).check()
     await directionDialog.getByRole('button', { name: '应用修改' }).click()
-    await routing.getByRole('button', { name: '保存设置', exact: true }).click()
+    await routing.getByRole('button', { name: '保存', exact: true }).click()
     await page.getByText('FastInsight分发设置已保存', { exact: true }).waitFor()
     assert.equal(saved.roster.directions[0].name, '新方向')
     assert.deepEqual(saved.roster.directions[0].keywords, ['Agent', 'Security'])
@@ -285,16 +298,12 @@ try {
     assert.equal(await page.locator('#workspace-content ul, #workspace-content ol').count(), 0)
     await assertLayout()
     assert.equal(await header.getByRole('button', { name: 'CAS认证', exact: true }).count(), 0)
+    await page.route('**/api/auth/fastcas/login?**', route => route.fulfill({ contentType: 'text/html', body: '<p>CAS redirect fixture</p>' }))
     await header.getByRole('button', { name: '登录', exact: true }).click()
-    const loginDialog = page.getByRole('dialog', { name: '登录 FastResearch', exact: true })
-    await loginDialog.getByRole('link', { name: '使用 FastCAS 登录', exact: true }).waitFor()
-    assert.equal(await loginDialog.innerText(), '使用 FastCAS 登录')
-    assert.equal(await loginDialog.locator('a, button, input').count(), 1)
-    await page.keyboard.press('Escape')
-    await loginDialog.waitFor({ state: 'hidden' })
-    await header.getByRole('button', { name: '登录', exact: true }).click()
-    await page.mouse.click(width - 4, 100)
-    await loginDialog.waitFor({ state: 'hidden' })
+    await page.waitForURL('**/api/auth/fastcas/login?**')
+    assert.equal(new URL(page.url()).searchParams.get('next'), '/workspace?tool=fast-news')
+    assert.equal(await page.getByRole('dialog').count(), 0)
+    await page.goBack({ waitUntil: 'networkidle' })
     await page.screenshot({ path: path.join(output, `${colorScheme}-${width}-guest.png`), fullPage: true })
     await page.locator('header .story-brand-mark').click()
     await page.waitForURL('**/intro/news')
