@@ -29,7 +29,7 @@ func TestAnalyticsScopeEnforcement(t *testing.T) {
 					t.Error("missing Basic Auth")
 				}
 				q := r.URL.Query()
-				if q.Get("subject") != tc.subject || q.Get("range") != "90d" || q.Get("client_id") != "fastwrite" {
+				if q.Get("subject") != tc.subject || q.Get("range") != "90d" || q.Get("client_id") != "fastwrite" || q.Get("include_analytics") != "true" {
 					t.Errorf("unsafe query: %s", r.URL)
 				}
 				write(w, 200, store.Object{"summary": store.Object{"total_events": 3}})
@@ -111,6 +111,9 @@ func TestTelemetryActivityAndBusinessEvents(t *testing.T) {
 	t.Setenv("FASTNEWS_PUBLIC_URL", "https://news.example.test")
 	batches := make(chan []telemetry.Event, 10)
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("X-FastCAS-Activity-Aggregation") != "daily" {
+			t.Error("missing incremental telemetry header")
+		}
 		var body struct {
 			Events []telemetry.Event `json:"events"`
 		}

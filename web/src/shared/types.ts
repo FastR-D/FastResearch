@@ -28,12 +28,20 @@ export type AnalyticsApp = AnalyticsMetrics & {
   client_id: string; name: string; active_users: number; last_sync_at: string | null
   custom_metrics?: Record<string, number>; modules: (AnalyticsMetrics & { module: string })[]
 }
+type AnalyticsEventDetails = {
+  app_name: string; client_id: string; name: string; subject: string; email?: string
+  module: string; metric_type: string; value: number; unit: string; occurred_at: string
+}
+export type AnalyticsEvent = AnalyticsEventDetails & { id: string; event_count?: number }
+export type AnalyticsEventGroup = AnalyticsEventDetails & { event_count: number }
+export type AnalyticsDurationSeries = { id: string; name: string; seconds: Record<string, number> }
 export type AnalyticsOverview = {
   range: string
   summary: { total_duration_seconds: number; total_papers_read: number; total_edits: number; total_ai_runs: number; total_exports: number; total_comments: number; total_events: number }
   by_app: AnalyticsApp[]
   daily_series: (AnalyticsMetrics & { day: string })[]
   top_users: (AnalyticsMetrics & { subject: string; name: string; email: string; active_apps: number })[]
-  recent_events: { id: string; app_name: string; client_id: string; name: string; subject: string; module: string; metric_type: string; value: number; unit: string; occurred_at: string }[]
+  recent_events: AnalyticsEvent[]
+  analytics?: { duration_by_app: AnalyticsDurationSeries[]; duration_by_user?: AnalyticsDurationSeries[]; event_groups: AnalyticsEventGroup[] }
 }
 export type AnalyticsResponse = { configured: boolean; scope: 'me' | 'all'; canViewAll: boolean; overview?: AnalyticsOverview }

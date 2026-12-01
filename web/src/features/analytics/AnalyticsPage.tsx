@@ -17,6 +17,6 @@ export default function AnalyticsPage() {
       <a href={workspaceHref} className="fastui-link ml-auto inline-flex items-center gap-1 whitespace-nowrap"><ArrowLeft size={15} /><span>{t('analytics.back')}</span></a>
       <Button variant="icon" onClick={toggle} aria-label={t(dark ? 'theme.light' : 'theme.dark')}>{dark ? <Sunrise size={18} /> : <Moon size={18} />}</Button>
     </Toolbar></header>
-    <main id="analytics-content" className="mx-auto max-w-7xl p-4 md:p-8 grid gap-6"><div className="grid gap-2"><h1 className="fastui-heading text-2xl">{t('analytics.title')}</h1><p className="text-[var(--fastui-secondary)]">{t('analytics.description')}</p></div><AnalyticsDashboard /></main>
+    <main id="analytics-content" className="mx-auto max-w-7xl p-4 md:p-8 grid gap-6"><h1 className="fastui-heading text-2xl">{t('analytics.title')}</h1><AnalyticsDashboard /></main>
   </div>
 }

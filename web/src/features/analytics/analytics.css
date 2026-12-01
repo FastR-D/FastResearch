@@ -5,17 +5,63 @@ html:has(#analytics-content) { scrollbar-gutter: stable; }
 .analytics-skeleton { height: 72px; border-radius: 8px; background: var(--fastui-border); opacity: 0.4; }
 .analytics-skeleton-chart { height: 260px; }
 .analytics-muted { color: var(--fastui-secondary); }
+.analytics-dashboard .analytics-tabs {
+  justify-self: start;
+  gap: 4px;
+  padding: 4px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--fastui-raised);
+}
+.analytics-tabs .fastui-tab-item,
+.analytics-tabs .fastui-tab-item:has([aria-selected="true"]) { height: auto; border: 0; background: transparent; }
+.analytics-tabs .fastui-tab {
+  min-height: 36px;
+  padding-inline: 14px;
+  border-radius: 10px;
+  color: var(--fastui-secondary);
+  font-weight: 500;
+  transition: color 150ms ease, background-color 150ms ease;
+}
+.analytics-tabs .fastui-tab[aria-selected="true"] {
+  background: var(--fastui-surface);
+  color: var(--fastui-text);
+  box-shadow: var(--fastui-shadow-sm, 0 1px 3px #0002);
+}
+.analytics-tabs .fastui-tab:focus-visible, .analytics-panel:focus-visible, .analytics-table-scroll:focus-visible {
+  outline: 2px solid var(--fastui-focus);
+  outline-offset: -2px;
+}
+.analytics-event-scope .fastui-segment { min-height: 32px; }
 .analytics-chart { display: block; width: 100%; height: auto; min-height: 160px; }
 .analytics-chart text { fill: var(--fastui-secondary); font: 12px var(--fastui-font); }
 .analytics-gridline { stroke: var(--fastui-border); stroke-width: 1; vector-effect: non-scaling-stroke; }
-.analytics-bar { fill: var(--fastui-primary); }
-.analytics-chart g[tabindex]:hover .analytics-bar, .analytics-chart g[tabindex]:focus .analytics-bar { fill: var(--fastui-text); }
-.analytics-chart g[tabindex]:focus { outline: 2px solid var(--fastui-primary); }
-.analytics-modules { border-top: 1px solid var(--fastui-border); padding-top: 12px; }
-.analytics-modules summary { cursor: pointer; color: var(--fastui-secondary); }
+.analytics-bar-target { fill: transparent; }
+.analytics-chart g[tabindex]:is(:hover, :focus-visible) .analytics-bar-target { fill: var(--fastui-hover); }
+.analytics-chart g[tabindex]:focus-visible { outline: 2px solid var(--fastui-focus); }
+.analytics-chart-readout { min-height: 20px; overflow-wrap: anywhere; }
+.analytics-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; font-size: 12px; }
+.analytics-legend li { display: flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
+.analytics-legend li span { flex: 0 0 9px; height: 9px; border-radius: 3px; }
+.analytics-table-scroll { max-width: 100%; overflow-x: auto; }
 .analytics-table { width: 100%; border-collapse: collapse; text-align: left; }
-.analytics-table th, .analytics-table td { padding: 14px 20px; border-bottom: 1px solid var(--fastui-border); font-variant-numeric: tabular-nums; }
-.analytics-table thead { color: var(--fastui-secondary); background: var(--fastui-page); font-size: 12px; }
+.analytics-apps-table { min-width: 850px; }
+.analytics-event-table { min-width: 590px; }
+.analytics-table th, .analytics-table td { padding: 12px 15px; font-variant-numeric: tabular-nums; }
+.analytics-apps-table th:first-child { min-width: 132px; }
+.analytics-event-table th:first-child { min-width: 120px; }
+.analytics-table thead { color: var(--fastui-secondary); background: var(--fastui-raised); font-size: 12px; }
+.analytics-table tbody tr + tr { border-top: 1px solid var(--fastui-border); }
 .analytics-table tbody th { overflow-wrap: anywhere; font-weight: 500; }
-.analytics-events { max-height: 440px; overflow-y: auto; overflow-wrap: anywhere; }
-.analytics-events li + li { border-top: 1px solid var(--fastui-border); }
+.analytics-table .analytics-number { text-align: right; white-space: nowrap; }
+.analytics-table .fastui-button, .analytics-sync { white-space: nowrap; }
+.analytics-sync, .analytics-module-link { font-size: 12px; }
+.analytics-module-link { display: block; text-align: left; }
+.analytics-metric-details > div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding-block: 10px; }
+.analytics-metric-details > div + div, .analytics-module-details > section + section { border-top: 1px solid var(--fastui-border); }
+.analytics-metric-details dt { overflow-wrap: anywhere; }
+.analytics-metric-details dd { font-variant-numeric: tabular-nums; font-weight: 500; }
+.analytics-module-details > section { padding-block: 12px; }
+@media (prefers-reduced-motion: reduce) {
+  .analytics-tabs .fastui-tab { transition: none; }
+}

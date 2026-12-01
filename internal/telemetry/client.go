@@ -113,6 +113,7 @@ func (c *Client) run() {
 		}
 		req.SetBasicAuth(url.QueryEscape(c.clientID), url.QueryEscape(c.secret))
 		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("X-FastCAS-Activity-Aggregation", "daily")
 		if res, err := c.eventsHTTP.Do(req); err == nil {
 			_, _ = io.Copy(io.Discard, io.LimitReader(res.Body, 4096))
 			res.Body.Close()
@@ -141,7 +142,7 @@ func (c *Client) Overview(ctx context.Context, rangeStr, clientID, subject strin
 	if ok && time.Now().Before(hit.expires) {
 		return bytes.Clone(hit.data), nil
 	}
-	q := url.Values{"range": {rangeStr}, "client_id": {clientID}, "subject": {subject}}
+	q := url.Values{"range": {rangeStr}, "client_id": {clientID}, "subject": {subject}, "include_analytics": {"true"}}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.issuer+"/api/v1/telemetry/overview?"+q.Encode(), nil)
 	if err != nil {
 		return nil, err
