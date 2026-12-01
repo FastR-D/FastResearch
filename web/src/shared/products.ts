@@ -1,5 +1,5 @@
 import { text as t } from './copy'
-import { BookOpenText,Bot,ChartNoAxesCombined,FlaskConical,Inbox,Layers,ListTodo,Microscope,Newspaper,PenLine,Presentation,ShieldCheck,type LucideIcon } from 'lucide-react'
+import { BookOpenText,Bot,ChartNoAxesCombined,FlaskConical,Inbox,Layers,ListTodo,Microscope,Newspaper,PenLine,Plug,Presentation,ShieldCheck,type LucideIcon } from 'lucide-react'
 
 export type Product = {
   id: string
@@ -17,6 +17,8 @@ export type Product = {
   note: string
   tool?: string
   href?: string
+  actionLabel?: string
+  related?: string[]
 }
 
 export const products: Product[] = [
@@ -120,6 +122,21 @@ export const products: Product[] = [
       { title: t('products.figure.features.2.title'), body: t('products.figure.features.2.body') },
       { title: t('products.figure.features.3.title'), body: t('products.figure.features.3.body') },
     ], note: t('products.figure.note'),
+  },
+  {
+    id: 'harness', name: t('products.harness.name'), category: t('products.harness.category'), Icon: Plug,
+    title: [t('products.harness.title.1'), t('products.harness.title.2')],
+    description: t('products.harness.description'),
+    promise: t('products.harness.promise'),
+    href: 'https://github.com/FastR-D/FastHarness/releases', actionLabel: t('products.harness.actionLabel'),
+    related: ['write', 'ppt', 'figure'],
+    points: [t('products.harness.points.1'), t('products.harness.points.2'), t('products.harness.points.3')],
+    steps: [t('products.harness.steps.1'), t('products.harness.steps.2'), t('products.harness.steps.3'), t('products.harness.steps.4')],
+    features: [
+      { title: t('products.harness.features.1.title'), body: t('products.harness.features.1.body') },
+      { title: t('products.harness.features.2.title'), body: t('products.harness.features.2.body') },
+      { title: t('products.harness.features.3.title'), body: t('products.harness.features.3.body') },
+    ], note: t('products.harness.note'),
   },
   {
     id: 'agenthost', name: t('products.agenthost.name'), category: t('products.agenthost.category'), Icon: Bot,

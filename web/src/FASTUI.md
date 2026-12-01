@@ -24,7 +24,7 @@
 
 ## 产品页
 
-产品总页位于 `/`，各应用介绍位于 `/intro/短名称`。`PromoPage.tsx` 按需加载 `styles/promo.css`，工作台不加载宣传页 CSS。`JourneyTrail.tsx` 与 `use-screen-journey.ts` 提供中文整屏切换与连续缓弯路线；保留原有章节数量、结构、滚轮／触摸／键盘切屏、章节锚点和减少动效行为。参考 HeroUI 的语义表面与组合式内容，使用 FastUI Card、Badge、Button 重构视觉；FastFigure 能力章增加明确标注的方法图示意。品牌叙事、线路、产品截图与内容属于 Research。`products.ts` 维护应用结构和入口，所有前端展示文案统一在 `web/src/i18n.json` 修改，`copy.ts` 提供读取和插值。
+产品总页位于 `/`，各应用介绍位于 `/intro/短名称`。`PromoPage.tsx` 按需加载 `styles/promo.css`。`PromoNavigation.tsx` 共享产品顶栏，桌面展示章节与当前项，窄屏在产品菜单中展示章节。`JourneyTrail.tsx` 与 `use-screen-journey.ts` 提供中文整屏切换、章节锚点和减少动效支持。视觉按 HeroUI 的语义表面与操作层级组织，组件继续使用 FastUI Card、Badge、Button。FastFigure 能力章展示方法图示意，FastHarness 能力章展示科研应用、本机桥接和本机 CLI 的关系。`products.ts` 维护应用结构和入口，展示文案在 `web/src/i18n.json` 修改，`copy.ts` 提供读取和插值。
 
 文案按 `products.*`、`promo.*`、`workspace.*`、`auth.*`、`activity.*`、`tasks.*`、`team.*`、`routing.*`、`insight.*` 等键分组，HTML 标题和旧 FastPPT 静态页面使用同一份文件。修改 JSON 中的值即可，保留键名与 `{{name}}`、`{{count}}` 等占位符，修改后重新构建发布。接口返回的错误、用户数据和用于解析接口内容的固定标记不属于可编辑展示文案。
 

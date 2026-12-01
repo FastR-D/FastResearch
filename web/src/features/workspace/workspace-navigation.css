@@ -28,6 +28,9 @@
   outline-offset: 2px;
 }
 .research-nav-button svg { flex-shrink: 0; }
+
+.fastui-dialog.research-nav-drawer::backdrop { backdrop-filter: none; }
+
 @media (forced-colors: active) {
   .research-nav-button.fastui-button[aria-pressed='true'] { outline: 2px solid Highlight; outline-offset: -2px; }
 }

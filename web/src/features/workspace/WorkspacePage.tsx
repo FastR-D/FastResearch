@@ -325,7 +325,7 @@ function WorkspacePage() {
             open={sidebarOpen}
             onClose={closeSidebar}
             label={t('workspace.toolsAria')}
-            className="!fixed !inset-y-0 !left-0 !right-auto !m-0 !h-dvh !max-h-none !w-72 !max-w-[85vw] !overflow-hidden !rounded-none !border-y-0 !border-l-0 motion-safe:animate-slide-in-left animate-duration-200"
+            className="research-nav-drawer !fixed !inset-y-0 !left-0 !right-auto !m-0 !h-dvh !max-h-none !w-72 !max-w-[85vw] !overflow-hidden !rounded-none !border-y-0 !border-l-0"
           >
             <div className="flex h-full min-h-0 flex-col" data-fastui-density="touch">
               <PanelHeader className="shrink-0">

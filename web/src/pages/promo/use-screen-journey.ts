@@ -27,7 +27,9 @@ export function useScreenJourney(count: number) {
       root.scrollTop = target * root.clientHeight
       movingRef.current = false
       setMoving(false)
-      if (focus) root.querySelector<HTMLElement>(`#chapter-title-${target}`)?.focus({ preventScroll: true })
+      if (focus) requestAnimationFrame(() => {
+        if (activeRef.current === target) root.querySelector<HTMLElement>(`#chapter-title-${target}`)?.focus({ preventScroll: true })
+      })
     }
     if (reducedMotion() || Math.abs(start - target) < .002) { finish(); return }
     movingRef.current = true

@@ -108,9 +108,14 @@ try {
       const drawer = page.getByRole('dialog', { name: '工具导航', exact: true })
       const main = page.locator('#workspace-content')
       const before = await main.boundingBox()
-      await menu.click()
+      await menu.tap()
       await drawer.waitFor()
-      await drawer.evaluate(async el => { await Promise.all(el.getAnimations().map(animation => animation.finished)) })
+      const motion = await drawer.evaluate(el => ({
+        panel: getComputedStyle(el).animationName,
+        backdrop: getComputedStyle(el, '::backdrop').backdropFilter,
+        active: el.getAnimations().length,
+      }))
+      assert.deepEqual(motion, { panel: 'none', backdrop: 'none', active: 0 }, 'mobile drawer must open without a slide or backdrop blur')
       const panel = await drawer.boundingBox()
       assert.equal(panel.x, 0)
       assert.equal(panel.y, 0)
@@ -307,7 +312,7 @@ try {
     await page.screenshot({ path: path.join(output, `${colorScheme}-${width}-guest.png`), fullPage: true })
     await page.locator('header .story-brand-mark').click()
     await page.waitForURL('**/intro/news')
-    assert.equal(await brandRadius(), '6px')
+    assert.equal(await brandRadius(), '10px', 'the intro route uses its own header styling')
     await context.close()
   }
   assert.deepEqual(errors, [])

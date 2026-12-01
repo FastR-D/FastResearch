@@ -29,7 +29,7 @@ const guestContext = async options => {
   })
   return context
 }
-const apps = ['news', 'read', 'write', 'ppt', 'lab', 'task', 'insight', 'figure', 'agenthost', 'cas', 'ui']
+const apps = ['news', 'read', 'write', 'ppt', 'lab', 'task', 'insight', 'figure', 'harness', 'agenthost', 'cas', 'ui']
 const results = []
 const errors = []
 const noOverflow = async page => assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('.story-scroll').scrollWidth <= innerWidth), true)
@@ -118,9 +118,28 @@ try {
     assert.equal(await page.locator('h1').count(), 1)
     assert.equal(await page.locator('html').getAttribute('lang'), 'zh-CN')
     for (let index = 0; index < chapterCount; index++) { await chapter(page, index); await noOverflow(page) }
-    if (['read', 'ppt', 'figure', 'agenthost'].includes(id)) {
+    if (['read', 'ppt', 'figure', 'harness', 'agenthost'].includes(id)) {
       await chapter(page, 0)
       await page.screenshot({ path: path.join(output, `${id}-${width}.png`) })
+    }
+    if (id === 'harness') {
+      assert.equal(await page.locator('#chapter-0 .story-button').getAttribute('href'), 'https://github.com/FastR-D/FastHarness/releases')
+      const menu = page.getByRole('button', { name: '打开产品菜单' })
+      await menu.click()
+      const popup = page.locator('#story-menu')
+      assert.equal(await popup.getByRole('link', { name: /FastHarness/ }).getAttribute('aria-current'), 'page')
+      await page.screenshot({ path: path.join(output, `harness-nav-${width}.png`) })
+      if (width < 901) {
+        await popup.getByRole('link', { name: copy['promo.navigation.features'] }).click()
+        assert.equal(await popup.isVisible(), false)
+        await page.waitForFunction(() => document.activeElement?.id === 'chapter-title-1')
+      } else {
+        await page.keyboard.press('Escape')
+        await page.locator('.story-nav-links').getByRole('link', { name: copy['promo.navigation.features'] }).click()
+        assert.equal(await page.locator('.story-nav-links a[aria-current=location]').innerText(), copy['promo.navigation.features'])
+      }
+      assert.equal(await page.getByRole('heading', { name: copy['products.harness.diagram.title'] }).isVisible(), true)
+      await page.screenshot({ path: path.join(output, `harness-features-${width}.png`) })
     }
     await page.reload({ waitUntil: 'networkidle' })
     assert.equal(await page.locator('.story-page').isVisible(), true)
@@ -135,6 +154,9 @@ try {
   assert.equal(new URL(page.url()).pathname, origin.pathname)
   await page.goto(new URL('fastppt/', origin).href, { waitUntil: 'networkidle' })
   assert.equal(new URL(page.url()).pathname, new URL('intro/ppt', origin).pathname)
+  await page.goto(new URL('intro/fastharness#chapter-1', origin).href, { waitUntil: 'networkidle' })
+  assert.equal(new URL(page.url()).pathname, new URL('intro/harness', origin).pathname)
+  assert.equal(await page.locator('.story-page').getAttribute('data-active-screen'), '1')
   await page.goto(new URL('?fastcas=failed', origin).href, { waitUntil: 'networkidle' })
   assert.equal(new URL(page.url()).pathname, workspaceUrl.pathname)
   for (const tool of ['fast-read', 'fast-write', 'fast-ppt', 'fast-figure', 'fast-lab', 'agenthost']) {

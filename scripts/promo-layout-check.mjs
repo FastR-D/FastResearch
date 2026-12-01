@@ -7,7 +7,7 @@ import path from 'node:path'
 
 const origin = process.env.PROMO_CHECK_URL ?? 'http://127.0.0.1:5173/'
 const output = path.resolve(process.env.PROMO_CHECK_OUTPUT ?? 'test-results/promo-layout')
-const routes = ['', 'news', 'read', 'write', 'ppt', 'lab', 'task', 'insight', 'figure', 'agenthost', 'cas', 'ui']
+const routes = ['', 'news', 'read', 'write', 'ppt', 'lab', 'task', 'insight', 'figure', 'harness', 'agenthost', 'cas', 'ui']
 const viewports = [[320, 568], [320, 640], [390, 844], [640, 740], [641, 740], [768, 768], [900, 700], [844, 390], [1440, 900]]
 const errors = [], failures = []
 let checked = 0, compositingChecks = 0, nextViewport = 0
@@ -38,7 +38,7 @@ async function auditViewport(width, height) {
             return rect.width > 0 && rect.height > 0 && getComputedStyle(el).display !== 'none'
           }
           const label = el => `${el.className || el.tagName}: ${el.textContent.trim().slice(0, 24)}`
-          const nodes = [...section.querySelectorAll('.story-copy > *, .story-visual a, .story-visual button, .story-media, .story-steps li, .story-route-copy, .story-figure-preview, .ppt-gallery-slide, .ppt-gallery-footer')].filter(visible)
+          const nodes = [...section.querySelectorAll('.story-copy > *, .story-visual a, .story-visual button, .story-media, .story-steps li, .story-route-copy, .story-highlights, .story-harness-connection, .story-figure-preview, .ppt-gallery-slide, .ppt-gallery-footer')].filter(visible)
           for (const node of nodes) {
             const r = node.getBoundingClientRect()
             if (r.left < -1 || r.right > innerWidth + 1 || r.top < viewport.top - 1 || r.bottom > footer.top + 1) result.push(`clipped or overlaps footer: ${label(node)}`)
@@ -70,7 +70,8 @@ async function auditViewport(width, height) {
           await active.locator('img').evaluateAll(images => Promise.all(images.map(img => { img.loading = 'eager'; return img.decode().catch(() => {}) })))
           const card = active.locator('.story-media, .story-steps, .story-directory a, .story-figure-preview .fastui-card, .ppt-gallery-choices button').first()
           const box = await card.boundingBox()
-          const clip = { x: box.x + 5, y: box.y + 5, width: box.width - 10, height: box.height - 10 }
+          const inset = 12
+          const clip = { x: box.x + inset, y: box.y + inset, width: box.width - 2 * inset, height: box.height - 2 * inset }
           const before = await page.screenshot({ clip, animations: 'disabled' })
           const style = await page.addStyleTag({ content: '.story-copy::before { content: none !important; }' })
           const after = await page.screenshot({ clip, animations: 'disabled' })

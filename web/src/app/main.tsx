@@ -40,6 +40,8 @@ if (callback) {
   window.location.replace(`${workspaceHref}${window.location.search}${window.location.hash}`)
 } else if (relativePath === '/intro') {
   window.location.replace(`${import.meta.env.BASE_URL}${window.location.search}${window.location.hash}`)
+} else if (relativePath === '/intro/fastharness') {
+  window.location.replace(`${productHref('harness')}${window.location.search}${window.location.hash}`)
 } else if (relativePath === '/fastppt') {
   window.location.replace(productHref('ppt'))
 } else {
