@@ -8,6 +8,17 @@ import (
 	"strings"
 )
 
+var gatewayApps = map[string]struct{ port, health string }{
+	"cas.fastrd.io":      {"8900", "/health/ready"},
+	"task.fastrd.io":     {"10000", "/health/ready"},
+	"read.fastrd.io":     {"8584", "/api/health"},
+	"write.fastrd.io":    {"3003", "/api/health"},
+	"news.fastrd.io":     {"8788", "/api/health"},
+	"figure.fastrd.io":   {"5178", "/api/health"},
+	"ppt.fastrd.io":      {"4318", "/api/health"},
+	"fastlabs.fastrd.io": {"8789", "/api/health"},
+}
+
 func (a *Server) gateway(w http.ResponseWriter, r *http.Request) bool {
 	host := r.Host
 	// Only a loopback reverse proxy may supply the public authority.
@@ -30,14 +41,21 @@ func (a *Server) gateway(w http.ResponseWriter, r *http.Request) bool {
 		return true
 	}
 	if host == "insight.fastrd.io" {
+		if r.Method == http.MethodGet && r.URL.Path == "/healthz" {
+			serveInsightHealth(w, r)
+			return true
+		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		_, _ = w.Write([]byte(`<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>FastInsight</title><main><h1>FastInsight</h1><p>通过飞书机器人收集和整理研究资料。</p><a href="https://fastrd.io/workspace">打开 FastResearch</a></main></html>`))
 		return true
 	}
-	ports := map[string]string{"cas.fastrd.io": "8900", "task.fastrd.io": "10000", "read.fastrd.io": "8584", "write.fastrd.io": "3003", "news.fastrd.io": "8788", "figure.fastrd.io": "5178", "ppt.fastrd.io": "4318", "fastlabs.fastrd.io": "8789"}
-	port, ok := ports[host]
+	app, ok := gatewayApps[host]
 	if !ok {
 		return false
+	}
+	if r.Method == http.MethodGet && r.URL.Path == "/healthz" {
+		serveGatewayHealth(w, r, "http://127.0.0.1:"+app.port+app.health)
+		return true
 	}
 	protected := host == "fastlabs.fastrd.io"
 	if protected {
@@ -50,7 +68,7 @@ func (a *Server) gateway(w http.ResponseWriter, r *http.Request) bool {
 			return true
 		}
 	}
-	target, _ := url.Parse("http://127.0.0.1:" + port)
+	target, _ := url.Parse("http://127.0.0.1:" + app.port)
 	proxy := httputil.NewSingleHostReverseProxy(target)
 	proxy.FlushInterval = -1
 	original := proxy.Director

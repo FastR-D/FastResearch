@@ -10,7 +10,6 @@ import (
 	"net/http"
 	"net/url"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -28,8 +27,7 @@ type App struct {
 	DefaultBranch string `json:"defaultBranch"`
 	PublicURL     string `json:"publicUrl"`
 	LegacyApp     string `json:"-"`
-	HealthURL     string `json:"-"`
-	Unit          string `json:"-"`
+	HealthURL     string `json:"healthUrl"`
 }
 
 type Deployment struct {
@@ -65,10 +63,6 @@ type Project struct {
 	App
 	Deployment
 	Commit
-	HealthStatus         string `json:"healthStatus"`
-	HTTPStatus           int    `json:"httpStatus"`
-	LatencyMs            int64  `json:"latencyMs"`
-	HealthError          string `json:"healthError"`
 	SyncState            string `json:"syncState"`
 	CompareURL           string `json:"compareUrl"`
 	LastDeployStatus     string `json:"lastDeployStatus"`
@@ -78,9 +72,10 @@ type Project struct {
 }
 
 type Overview struct {
-	RefreshedAt string    `json:"refreshedAt"`
-	Projects    []Project `json:"projects"`
-	History     []Event   `json:"history"`
+	RefreshedAt          string    `json:"refreshedAt"`
+	Projects             []Project `json:"projects"`
+	History              []Event   `json:"history"`
+	AgentHostStatusStale bool      `json:"agentHostStatusStale"`
 }
 
 type commitCache struct {
@@ -94,7 +89,6 @@ type Service struct {
 	client      *http.Client
 	githubBase  string
 	now         func() time.Time
-	systemctl   func(context.Context, string) ([]byte, error)
 	mu          sync.Mutex // Serializes snapshots and coalesces concurrent refresh requests.
 	snapshot    Overview
 	expires     time.Time
@@ -102,6 +96,7 @@ type Service struct {
 	commits     map[string]commitCache
 	requests    []time.Time
 	githubRetry time.Time
+	agentHost   hostStatus
 }
 
 func New(c config.Config) *Service {
@@ -109,25 +104,23 @@ func New(c config.Config) *Service {
 		c.StatusCacheTTL = 30 * time.Second
 	}
 	// Do not follow redirects: credentials and readiness probes stay at their intended host.
-	return &Service{config: c, client: &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}, githubBase: "https://api.github.com", now: time.Now, commits: map[string]commitCache{}, systemctl: func(ctx context.Context, unit string) ([]byte, error) {
-		return exec.CommandContext(ctx, "systemctl", "--user", "is-active", unit).Output()
-	}}
+	return &Service{config: c, client: &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}, githubBase: "https://api.github.com", now: time.Now, commits: map[string]commitCache{}}
 }
 
 func defaults() []App {
 	return []App{
-		{"fastresearch", "FastResearch", "FastR-D/FastResearch", "main", "https://fastrd.io", "research", "http://127.0.0.1:8787/api/health", "fastresearch.service"},
-		{"fastcas", "FastCAS", "FastR-D/FastCAS", "main", "https://cas.fastrd.io", "cas", "http://127.0.0.1:8900/health/ready", "fastcas.service"},
-		{"fastwrite", "FastWrite", "FastR-D/FastWrite", "main", "https://write.fastrd.io", "write", "http://127.0.0.1:3003/api/health", "fastdeploy-fastwrite.service"},
-		{"fastfigure", "FastFigure", "FastR-D/FastFigure", "main", "https://figure.fastrd.io", "figure", "http://127.0.0.1:5178/api/health", "fastdeploy-fastfigure.service"},
-		{"fastppt", "FastPPT", "FastR-D/FastPPT", "main", "https://ppt.fastrd.io", "ppt", "http://127.0.0.1:4318/api/health", "fastdeploy-fastppt.service"},
-		{"fastread", "FastRead", "FastR-D/FastRead", "main", "https://read.fastrd.io", "read", "http://127.0.0.1:8584/api/health", "fastdeploy-fastread-api.service"},
-		{"fastnews", "FastNews", "FastR-D/FastNews", "main", "https://news.fastrd.io", "news", "http://127.0.0.1:8788/api/health", "fastnews.service"},
-		{"fasttask", "FastTask", "FastR-D/FastTask", "main", "https://task.fastrd.io", "task", "http://127.0.0.1:10000/health/ready", "fasttask.service"},
-		{"fastlabs", "FastLabs", "FastR-D/FastLabs", "main", "https://fastlabs.fastrd.io", "labs", "http://127.0.0.1:8789/api/health", "fastdeploy-fastlabs.service"},
-		{"fastinsight", "FastInsight", "FastR-D/FastInsight", "main", "https://insight.fastrd.io", "insight", "", "fastinsight-feishu.service"},
-		{"fastharness", "FastHarness", "FastR-D/FastHarness", "main", "", "harness", "http://127.0.0.1:4781/healthz", "fastharness.service"},
-		{"agenthost", "AgentHost", "FastR-D/AgentHost", "master", "https://agenthost.fastrd.io", "agenthost", "http://127.0.0.1:8080/healthz#http200", "agenthost.service"},
+		{"fastresearch", "FastResearch", "FastR-D/FastResearch", "main", "https://fastrd.io", "research", "https://fastrd.io/healthz"},
+		{"fastcas", "FastCAS", "FastR-D/FastCAS", "main", "https://cas.fastrd.io", "cas", "https://cas.fastrd.io/healthz"},
+		{"fastwrite", "FastWrite", "FastR-D/FastWrite", "main", "https://write.fastrd.io", "write", "https://write.fastrd.io/healthz"},
+		{"fastfigure", "FastFigure", "FastR-D/FastFigure", "main", "https://figure.fastrd.io", "figure", "https://figure.fastrd.io/healthz"},
+		{"fastppt", "FastPPT", "FastR-D/FastPPT", "main", "https://ppt.fastrd.io", "ppt", "https://ppt.fastrd.io/healthz"},
+		{"fastread", "FastRead", "FastR-D/FastRead", "main", "https://read.fastrd.io", "read", "https://read.fastrd.io/healthz"},
+		{"fastnews", "FastNews", "FastR-D/FastNews", "main", "https://news.fastrd.io", "news", "https://news.fastrd.io/healthz"},
+		{"fasttask", "FastTask", "FastR-D/FastTask", "main", "https://task.fastrd.io", "task", "https://task.fastrd.io/healthz"},
+		{"fastlabs", "FastLabs", "FastR-D/FastLabs", "main", "https://fastlabs.fastrd.io", "labs", "https://fastlabs.fastrd.io/healthz"},
+		{"fastinsight", "FastInsight", "FastR-D/FastInsight", "main", "https://insight.fastrd.io", "insight", "https://insight.fastrd.io/healthz"},
+		{"fastharness", "FastHarness", "FastR-D/FastHarness", "main", "", "harness", "https://agenthost.fastrd.io/_fastdeploy/health/fastharness"},
+		{"agenthost", "AgentHost", "FastR-D/AgentHost", "master", "https://agenthost.fastrd.io", "agenthost", "https://agenthost.fastrd.io/healthz"},
 	}
 }
 
@@ -137,13 +130,21 @@ func loadApps(path string) []App {
 	if err != nil {
 		return apps
 	}
-	var catalog map[string]json.RawMessage
-	if json.Unmarshal(data, &catalog) != nil {
-		return apps
-	}
-	if wrapped, ok := catalog["apps"]; ok {
-		if json.Unmarshal(wrapped, &catalog) != nil {
+	catalog := map[string]json.RawMessage{}
+	if json.Unmarshal(data, &catalog) == nil {
+		if wrapped, ok := catalog["apps"]; ok && json.Unmarshal(wrapped, &catalog) != nil {
 			return apps
+		}
+	} else {
+		// FastDeploy emits an array with the application ID in each record.
+		var entries []json.RawMessage
+		if json.Unmarshal(data, &entries) != nil {
+			return apps
+		}
+		for _, raw := range entries {
+			if fields, err := metadata(raw); err == nil {
+				catalog[field(fields, "app")] = raw
+			}
 		}
 	}
 	for i := range apps {
@@ -152,7 +153,7 @@ func loadApps(path string) []App {
 			continue
 		}
 		a := &apps[i]
-		for key, target := range map[string]*string{"repository": &a.Repository, "default_branch": &a.DefaultBranch, "public_url": &a.PublicURL, "legacy_app": &a.LegacyApp, "health_url": &a.HealthURL, "unit": &a.Unit} {
+		for key, target := range map[string]*string{"repository": &a.Repository, "default_branch": &a.DefaultBranch, "public_url": &a.PublicURL, "legacy_app": &a.LegacyApp} {
 			if raw, ok := fields[key]; ok {
 				var value string
 				if string(raw) == "null" || json.Unmarshal(raw, &value) == nil {
@@ -161,8 +162,9 @@ func loadApps(path string) []App {
 			}
 		}
 		// Catalog paths may only select a single app directory.
+		fallback := defaults()[i]
 		if a.LegacyApp == "" || filepath.Base(a.LegacyApp) != a.LegacyApp || a.LegacyApp == "." || a.LegacyApp == ".." {
-			a.LegacyApp = defaults()[i].LegacyApp
+			a.LegacyApp = fallback.LegacyApp
 		}
 	}
 	return apps
@@ -255,86 +257,46 @@ func readHistory(path string, apps []App) ([]Event, map[string]Event) {
 		if err != nil {
 			continue
 		}
-		e := Event{Deployment: deployment(m), Timestamp: field(m, "timestamp", "deployed_at", "finished_at"), App: field(m, "app", "app_id", "legacy_app"), Operation: field(m, "operation"), Status: field(m, "status")}
-		stamp, err := time.Parse(time.RFC3339Nano, e.Timestamp)
-		if err != nil || e.App == "" || e.Status == "" {
-			continue
-		}
-		e.Timestamp = stamp.UTC().Format(time.RFC3339Nano)
-		e.DurationMs, _ = strconv.ParseInt(field(m, "duration_ms", "durationMs"), 10, 64)
-		// Arbitrary exception text can contain secrets; expose a safe error summary only.
-		if field(m, "error") != "" {
-			e.Error = "Deployment reported an error; consult private FastDeploy logs."
-		}
-		for _, app := range apps {
-			if e.App == app.ID || e.App == app.LegacyApp {
-				e.App = app.ID
-				e.Repository = app.Repository
-				break
-			}
-		}
-		if old, ok := latest[e.App]; !ok || eventTime(e).After(eventTime(old)) || eventTime(e).Equal(eventTime(old)) {
-			latest[e.App] = e
-		}
-		events = append(events, e)
-		sort.SliceStable(events, func(i, j int) bool { return eventTime(events[i]).After(eventTime(events[j])) })
-		if len(events) > 50 {
-			events = events[:50]
+		if e, ok := parseEvent(m, apps); ok {
+			events = addEvent(events, latest, e)
 		}
 	}
 	return events, latest
 }
-func eventTime(e Event) time.Time { t, _ := time.Parse(time.RFC3339Nano, e.Timestamp); return t }
 
-func (s *Service) probe(ctx context.Context, app App) (state string, code int, latency int64, problem string) {
-	start := time.Now()
-	defer func() { latency = time.Since(start).Milliseconds() }()
-	if app.HealthURL == "" {
-		if app.Unit == "" {
-			return "unknown", 0, 0, "No health probe configured"
-		}
-		ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
-		defer cancel()
-		output, err := s.systemctl(ctx, app.Unit)
-		switch strings.TrimSpace(string(output)) {
-		case "active":
-			return "healthy", 0, 0, ""
-		case "inactive", "failed":
-			return "down", 0, 0, "Service is inactive or failed"
-		case "activating", "deactivating", "reloading":
-			return "degraded", 0, 0, "Service is transitioning"
-		}
-		if err != nil {
-			return "unknown", 0, 0, "Service manager unavailable or timed out"
-		}
-		return "unknown", 0, 0, "Service state unavailable"
+func parseEvent(m map[string]json.RawMessage, apps []App) (Event, bool) {
+	e := Event{Deployment: deployment(m), Timestamp: field(m, "timestamp", "deployed_at", "finished_at"), App: field(m, "app", "app_id", "legacy_app"), Operation: field(m, "operation"), Status: field(m, "status")}
+	stamp, err := time.Parse(time.RFC3339Nano, e.Timestamp)
+	if err != nil || e.App == "" || e.Status == "" {
+		return Event{}, false
 	}
-	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
-	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimSuffix(app.HealthURL, "#http200"), nil)
-	if err != nil {
-		return "unknown", 0, 0, "Invalid health probe configuration"
+	e.Timestamp = stamp.UTC().Format(time.RFC3339Nano)
+	e.DurationMs, _ = strconv.ParseInt(field(m, "duration_ms", "durationMs"), 10, 64)
+	if field(m, "error") != "" {
+		e.Error = "Deployment reported an error; consult private FastDeploy logs."
 	}
-	res, err := s.client.Do(req)
-	if err != nil {
-		return "down", 0, 0, "Health probe unreachable or timed out"
-	}
-	defer res.Body.Close()
-	if res.StatusCode != http.StatusOK {
-		return "down", res.StatusCode, 0, fmt.Sprintf("Health probe returned HTTP %d", res.StatusCode)
-	}
-	if strings.HasSuffix(app.HealthURL, "#http200") {
-		return "healthy", res.StatusCode, 0, ""
-	}
-	var body map[string]any
-	if json.NewDecoder(io.LimitReader(res.Body, 1<<20)).Decode(&body) == nil {
-		state, _ := body["status"].(string)
-		if body["ok"] == true || body["ready"] == true || state == "ok" || state == "healthy" || state == "ready" {
-			return "healthy", res.StatusCode, 0, ""
+	for _, app := range apps {
+		if e.App == app.ID || e.App == app.LegacyApp {
+			e.App = app.ID
+			e.Repository = app.Repository
+			break
 		}
 	}
-	return "degraded", res.StatusCode, 0, "Health response did not report readiness"
+	return e, true
 }
+
+func addEvent(events []Event, latest map[string]Event, e Event) []Event {
+	if old, ok := latest[e.App]; !ok || !eventTime(e).Before(eventTime(old)) {
+		latest[e.App] = e
+	}
+	events = append(events, e)
+	sort.SliceStable(events, func(i, j int) bool { return eventTime(events[i]).After(eventTime(events[j])) })
+	if len(events) > 50 {
+		return events[:50]
+	}
+	return events
+}
+func eventTime(e Event) time.Time { t, _ := time.Parse(time.RFC3339Nano, e.Timestamp); return t }
 
 func syncState(repo, deployed, latest string) (string, string) {
 	if deployed == "" {
@@ -450,19 +412,38 @@ func (s *Service) Overview(ctx context.Context, force bool) Overview {
 	apps := loadApps(s.config.FastDeployAppsFile)
 	history, latest := readHistory(s.config.FastDeployHistory, apps)
 	result := Overview{Projects: make([]Project, len(apps)), History: history}
+	if s.config.AgentHostStatusURL != "" {
+		if remote, err := s.fetchAgentHost(ctx); err == nil {
+			s.agentHost = remote
+		} else {
+			result.AgentHostStatusStale = true
+		}
+		for _, record := range s.agentHost.History {
+			if event, ok := parseEvent(record, apps); ok && onAgentHost(event.App) {
+				duplicate := false
+				for _, local := range result.History {
+					if local.App == event.App && local.RunID == event.RunID && local.Operation == event.Operation && local.Status == event.Status && local.Timestamp == event.Timestamp {
+						duplicate = true
+						break
+					}
+				}
+				if !duplicate {
+					result.History = addEvent(result.History, latest, event)
+				}
+			}
+		}
+	}
 	var wg sync.WaitGroup
 	for i, app := range apps {
 		wg.Add(1)
 		go func(i int, app App) {
 			defer wg.Done()
-			p := Project{App: app, Deployment: readDeployment(s.config.FastDeployRoot, app)}
-			// Health and GitHub each have their own deadline and run independently.
-			var health sync.WaitGroup
-			health.Add(1)
-			go func() {
-				defer health.Done()
-				p.HealthStatus, p.HTTPStatus, p.LatencyMs, p.HealthError = s.probe(ctx, app)
-			}()
+			p := Project{App: app}
+			if s.config.AgentHostStatusURL != "" && onAgentHost(app.ID) {
+				p.Deployment = deployment(s.agentHost.Active[app.ID])
+			} else {
+				p.Deployment = readDeployment(s.config.FastDeployRoot, app)
+			}
 			p.Commit = s.latest(ctx, app, force)
 			p.SyncState, p.CompareURL = syncState(app.Repository, p.Deployment.SHA, p.Commit.SHA)
 			e := latest[app.ID]
@@ -470,7 +451,6 @@ func (s *Service) Overview(ctx context.Context, force bool) Overview {
 			p.LastDeployOperation = e.Operation
 			p.LastDeployDurationMs = e.DurationMs
 			p.LastDeployError = e.Error
-			health.Wait()
 			result.Projects[i] = p
 		}(i, app)
 	}

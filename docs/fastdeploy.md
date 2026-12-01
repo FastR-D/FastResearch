@@ -22,3 +22,9 @@ git push origin v2026.11.11.1
 独立预览域名由本服务按精确 Host 转发到固定 loopback 服务：cas、task、read、write、news、figure、fastlabs。`research.fastrd.io` 跳转主站；`insight.fastrd.io` 说明飞书机器人入口。`labs.fastrd.io` 保留原站。Figure 和 FastLabs 的本机 Agent 接口仅在管理员 Basic 登录且 Origin 校验后通过预览网关访问，凭据沿用 FastResearch 管理员，网关不向上游转发 Basic 凭据。
 
 `ui.fastrd.io` 跳转到 https://fastr-d.github.io/FastUI/，FastUI 文档由 GitHub Pages 托管，服务器不运行 FastUI 服务。
+
+## 部署记录
+
+管理员在工作台侧栏打开「部署记录」，可按项目查看最近 50 条 FastDeploy 记录、当前上线版本和 GitHub Actions 链接。FastResearch 从本机读取常规应用的记录，并通过 `FASTRESEARCH_AGENTHOST_STATUS_URL` 读取 `fastrd-agenthost` 上 AgentHost 和 FastHarness 的记录。远端临时不可用时，页面标记缓存记录并继续显示本机项目。AgentHost 和 FastHarness 的健康检查使用 `agenthost.fastrd.io` 上的独立路径。
+
+状态页的健康结果由用户浏览器直接读取。各产品域名提供 `GET /healthz`，FastHarness 使用 `https://agenthost.fastrd.io/_fastdeploy/health/fastharness`。这些端点允许无凭据的跨域 GET，就绪返回 HTTP 200 和 `{"ok":true}`，未就绪返回 HTTP 503 和 `{"ok":false}`。FastInsight 检查飞书机器人进程是否存活。

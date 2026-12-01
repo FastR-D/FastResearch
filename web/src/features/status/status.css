@@ -1,6 +1,7 @@
 .status-dashboard { min-width: 0; }
 .status-muted { color: var(--fastui-secondary); }
 .status-sha { font-family: var(--fastui-font-mono, monospace); font-variant-numeric: tabular-nums; }
+.status-project-select { background: var(--fastui-surface, var(--fastui-page)); color: var(--fastui-text); border: 1px solid var(--fastui-border); border-radius: 6px; padding: 4px 8px; }
 .status-neutral { color: var(--fastui-secondary); background: var(--fastui-page); border-color: var(--fastui-border); }
 .status-signal { color: var(--fastui-secondary); flex-shrink: 0; }
 .status-signal-healthy { color: var(--fastui-success); }

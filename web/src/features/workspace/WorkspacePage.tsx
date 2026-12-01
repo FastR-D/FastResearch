@@ -4,7 +4,7 @@ import { StatusDashboard } from '../status/StatusDashboard'
 import { AccountMenu } from '../../shared/ui/AccountMenu'
 import { AppActivityPanel } from './AppActivityPanel'
 import { Alert, Badge, Button, Card, CardBody, Dialog, Divider, PanelHeader, Toolbar } from '@fastrd/ui-react'
-import { Activity,BarChart3,CalendarCheck,Inbox,LogIn,LogOut,Menu,Moon,Settings2,ShieldCheck,Sunrise,UsersRound,X } from 'lucide-react'
+import { Activity,BarChart3,CalendarCheck,Inbox,LogIn,LogOut,Menu,Moon,Rocket,Settings2,ShieldCheck,Sunrise,UsersRound,X } from 'lucide-react'
 import { Fragment,useCallback,useEffect,useMemo,useState } from 'react'
 import { APIError,apiUrl,request } from '../../shared/api/client'
 import { renewCASIfNeeded, renewCASLogin } from '../../shared/auth/cas-renewal'
@@ -27,7 +27,7 @@ const desktopViewport = '(min-width: 768px)'
 
 function readWorkspaceView(): WorkspaceView {
   const view = new URLSearchParams(window.location.search).get('view')
-  return view === 'analytics' || view === 'status' || view === 'today' || view === 'insight' || view === 'team' || view === 'routing' || view === 'admin' ? view : 'workflow'
+  return view === 'analytics' || view === 'status' || view === 'today' || view === 'insight' || view === 'team' || view === 'routing' || view === 'deployments' || view === 'admin' ? view : 'workflow'
 }
 
 function readKey(memberKeyId: string) {
@@ -107,7 +107,7 @@ function WorkspacePage() {
   }, [])
 
   useEffect(() => {
-    if (workspaceView !== 'admin' || !member || member.role === 'admin') return
+    if ((workspaceView !== 'admin' && workspaceView !== 'deployments') || !member || member.role === 'admin') return
     let cancelled = false
     void request<Omit<AdminSession, 'token'>>('/api/admin/me', {}, member)
       .then(value => { if (!cancelled) setSession({ token: '', username: value.username, expiresAt: value.expiresAt }) })
@@ -263,6 +263,7 @@ function WorkspacePage() {
   ] as const
   const administrationViews = [
     { view: 'routing', label: t('workspace.routing'), Icon: Settings2 },
+    { view: 'deployments', label: t('admin.deployments'), Icon: Rocket },
     { view: 'admin', label: t('admin.manageAccount'), Icon: ShieldCheck },
   ] as const
   const activeProduct = workspaceView === 'workflow' ? product : undefined
@@ -366,6 +367,9 @@ function WorkspacePage() {
               {app?.capabilities?.includes('activity') && <AppActivityPanel appId={selectedModule} name={product.name} member={member} onLogin={login} />}
             </Fragment> : <>
               {workspaceView === 'status' && <StatusDashboard />}
+              {workspaceView === 'deployments' && (session
+                ? <StatusDashboard adminSession={session} onSessionExpired={expireAdminSession} />
+                : <Alert tone="info"><div className="flex flex-wrap items-center gap-3">{t('admin.deploymentsLogin')}<Button onClick={() => navigateWorkspace('admin')}>{t('admin.manageAccount')}</Button></div></Alert>)}
               {workspaceView === 'analytics' && <AnalyticsDashboard member={member} onLogin={login} />}
               {workspaceView === 'today' && <AppTasksPanel app={taskApp} catalogLoading={appCatalog === null && !catalogError} member={member} onUnlock={login} t={t} />}
               {workspaceView === 'insight' && <InsightMailbox member={member} items={insightItems} selectedId={selectedInsight} readIds={readIds} onSelect={markRead} onUnlock={login} onOpenFastRead={() => openEntry(entries['fast-read'])} t={t} />}

@@ -12,7 +12,7 @@ import (
 )
 
 type Config struct {
-	FastDeployRoot, FastDeployHistory, FastDeployAppsFile, GitHubToken                                                      string
+	FastDeployRoot, FastDeployHistory, FastDeployAppsFile, AgentHostStatusURL, GitHubToken                                  string
 	StatusCacheTTL                                                                                                          time.Duration
 	CASSessionTTL                                                                                                           time.Duration
 	Address, DataDir, Database, StaticDir, PublicURL, CookieName, CookieDomain, Issuer, ClientID, ClientSecret, RedirectURI string
@@ -53,6 +53,13 @@ func Load() (Config, error) {
 	}
 	c.FastDeployHistory = Env("FASTRESEARCH_FASTDEPLOY_HISTORY", history)
 	c.FastDeployAppsFile = Env("FASTRESEARCH_FASTDEPLOY_APPS_FILE", catalog)
+	c.AgentHostStatusURL = Env("FASTRESEARCH_AGENTHOST_STATUS_URL", "")
+	if c.AgentHostStatusURL != "" {
+		u, err := url.Parse(c.AgentHostStatusURL)
+		if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
+			return c, fmt.Errorf("FASTRESEARCH_AGENTHOST_STATUS_URL must be an HTTPS URL without credentials, query, or fragment")
+		}
+	}
 	c.GitHubToken = Env("FASTRESEARCH_GITHUB_TOKEN", "")
 	c.Database = Env("FASTRESEARCH_ACCOUNT_DATABASE", filepath.Join(c.DataDir, "accounts.sqlite"))
 	c.ResourceClientID = os.Getenv("FASTRESEARCH_FASTCAS_RESOURCE_CLIENT_ID")

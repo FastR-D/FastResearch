@@ -200,6 +200,12 @@ func impression(v any) store.Object {
 	return store.Object{"text": store.String(o["text"]), "updatedAt": store.String(o["updatedAt"])}
 }
 func (a *Server) routes() {
+	a.endpoint("GET /healthz", func(w http.ResponseWriter, r *http.Request) error {
+		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+		defer cancel()
+		writeHealth(w, a.Store.DB.PingContext(ctx) == nil)
+		return nil
+	})
 	a.endpoint("GET /api/health", func(w http.ResponseWriter, r *http.Request) error {
 		if e := a.Store.DB.PingContext(r.Context()); e != nil {
 			return e

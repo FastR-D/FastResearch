@@ -115,6 +115,7 @@ jobs:
         VITE_FASTFIGURE_URL=https://figure.fastrd.io
         VITE_AGENTHOST_URL=https://agenthost.fastrd.io/
         AGENTHOST_PUBLIC_URL=https://agenthost.fastrd.io/
+        FASTRESEARCH_AGENTHOST_STATUS_URL=https://agenthost.fastrd.io/_fastdeploy/status
         FASTTASK_PUBLIC_URL=https://task.fastrd.io
         FASTTASK_URL=http://127.0.0.1:10000
         FASTRESEARCH_FASTCAS_ISSUER=https://cas.fastrd.io
@@ -151,7 +152,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: FastR-D/FastDeploy
-          ref: 2c110299474085bca0035fc277ca6e4951981208
+          ref: b71badf93aea10cb9a6b1188389db8985f6faded
           path: .fastdeploy-tools
           persist-credentials: false
       - uses: actions/download-artifact@v4

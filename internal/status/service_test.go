@@ -3,7 +3,6 @@ package status
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -89,66 +88,16 @@ func TestCatalog(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "apps.json")
 	put(t, path, `{"apps":{"fastresearch":{"health_url":"http://localhost/ready","repository":"owner/repo","legacy_app":"../escape","env":{"TOKEN":"secret"}},"fastinsight":{"health_url":null},"agenthost":{"default_branch":"other"},"unrecognized":{"repository":"ignored"}}}`)
 	apps := loadApps(path)
-	if len(apps) != 12 || apps[0].Repository != "owner/repo" || apps[0].HealthURL != "http://localhost/ready" || apps[0].LegacyApp != "research" || apps[9].HealthURL != "" || apps[11].DefaultBranch != "other" || apps[1].Name != "FastCAS" {
+	if len(apps) != 12 || apps[0].Repository != "owner/repo" || apps[0].HealthURL != defaults()[0].HealthURL || apps[0].LegacyApp != "research" || apps[9].HealthURL != defaults()[9].HealthURL || apps[11].DefaultBranch != "other" || apps[1].Name != "FastCAS" {
 		t.Fatalf("catalog merge: %+v", apps)
 	}
 	if loadApps("")[11].DefaultBranch != "master" {
 		t.Fatal("AgentHost default branch")
 	}
-}
-
-func TestHealth(t *testing.T) {
-	cases := []struct {
-		name, body, suffix, want string
-		code                     int
-	}{
-		{"http200", "not json", "#http200", "healthy", 200},
-		{"ok", `{"ok":true}`, "", "healthy", 200},
-		{"ready", `{"ready":true}`, "", "healthy", 200},
-		{"mixed", `{"ok":"not a boolean","ready":true}`, "", "healthy", 200},
-		{"statusOK", `{"status":"ok"}`, "", "healthy", 200},
-		{"statusHealthy", `{"status":"healthy"}`, "", "healthy", 200},
-		{"statusReady", `{"status":"ready"}`, "", "healthy", 200},
-		{"unready", `{"ok":false}`, "", "degraded", 200},
-		{"malformed", `oops`, "", "degraded", 200},
-		{"array", `[true]`, "", "degraded", 200},
-		{"down", `{"ok":true}`, "", "down", 503},
-		{"http200down", "ok", "#http200", "down", 500},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(tc.code); _, _ = w.Write([]byte(tc.body)) }))
-			defer server.Close()
-			s := New(config.Config{})
-			state, code, latency, problem := s.probe(context.Background(), App{HealthURL: server.URL + tc.suffix})
-			if state != tc.want || code != tc.code || latency < 0 || (state != "healthy" && problem == "") {
-				t.Fatalf("probe: %s %d %d %s", state, code, latency, problem)
-			}
-		})
-	}
-	server := httptest.NewServer(http.NotFoundHandler())
-	server.Close()
-	s := New(config.Config{})
-	if state, _, _, _ := s.probe(context.Background(), App{HealthURL: server.URL}); state != "down" {
-		t.Fatal(state)
-	}
-	for _, tc := range []struct {
-		output, want string
-		err          error
-	}{{"active\n", "healthy", nil}, {"inactive\n", "down", errors.New("exit 3")}, {"failed", "down", errors.New("exit 3")}, {"reloading", "degraded", nil}, {"", "unknown", errors.New("not installed")}} {
-		s.systemctl = func(ctx context.Context, unit string) ([]byte, error) {
-			if unit != "fastinsight-feishu.service" {
-				t.Error(unit)
-			}
-			deadline, _ := ctx.Deadline()
-			if time.Until(deadline) > 2*time.Second {
-				t.Error("systemctl deadline")
-			}
-			return []byte(tc.output), tc.err
-		}
-		if state, _, _, _ := s.probe(context.Background(), defaults()[9]); state != tc.want {
-			t.Fatalf("systemctl: %s != %s", state, tc.want)
-		}
+	put(t, path, `[{"app":"fastresearch","health_url":"http://localhost/ready"},{"app":"agenthost","health_url":"http://127.0.0.1:8081/healthz"}]`)
+	apps = loadApps(path)
+	if apps[0].HealthURL != defaults()[0].HealthURL || apps[11].HealthURL != defaults()[11].HealthURL {
+		t.Fatalf("unexpected health URLs from the deployment catalog: %+v", apps)
 	}
 }
 
@@ -251,14 +200,19 @@ func TestGitHubFailureAndBudget(t *testing.T) {
 }
 
 func TestOverviewCacheConcurrency(t *testing.T) {
-	var healthCalls, githubCalls atomic.Int32
+	var remoteCalls, githubCalls atomic.Int32
+	var remoteUnavailable atomic.Bool
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasPrefix(r.URL.Path, "/repos/") {
 			githubCalls.Add(1)
 			_, _ = w.Write([]byte(`{"sha":"abcdef012345"}`))
 		} else {
-			healthCalls.Add(1)
-			_, _ = w.Write([]byte(`{"ok":true}`))
+			remoteCalls.Add(1)
+			if remoteUnavailable.Load() {
+				w.WriteHeader(http.StatusServiceUnavailable)
+				return
+			}
+			_, _ = w.Write([]byte(`{"active":{"agenthost":{"tag":"v2","sha":"abcdef0","run_id":123}},"history":[{"app":"agenthost","operation":"deploy","status":"failed","timestamp":"2026-11-29T00:01:00Z","error":"do not return raw error"},{"app":"fastwrite","status":"succeeded","timestamp":"2026-11-29T00:01:00Z"}]}`))
 		}
 	}))
 	defer server.Close()
@@ -274,7 +228,7 @@ func TestOverviewCacheConcurrency(t *testing.T) {
 	history := filepath.Join(root, "history.jsonl")
 	put(t, history, `{"app":"research","timestamp":"2026-11-29T00:00:00Z","status":"success","operation":"deploy","duration_ms":4800}`)
 	now := time.Date(2026, 11, 29, 0, 0, 0, 0, time.UTC)
-	s := New(config.Config{FastDeployRoot: root, FastDeployAppsFile: path, FastDeployHistory: history, StatusCacheTTL: 30 * time.Second})
+	s := New(config.Config{FastDeployRoot: root, FastDeployAppsFile: path, FastDeployHistory: history, StatusCacheTTL: 30 * time.Second, AgentHostStatusURL: server.URL + "/status"})
 	s.githubBase = server.URL
 	s.now = func() time.Time { return now }
 	var wg sync.WaitGroup
@@ -289,8 +243,8 @@ func TestOverviewCacheConcurrency(t *testing.T) {
 		}()
 	}
 	wg.Wait()
-	if healthCalls.Load() != 12 || githubCalls.Load() != 12 {
-		t.Fatalf("cache not coalesced %d %d", healthCalls.Load(), githubCalls.Load())
+	if remoteCalls.Load() != 1 || githubCalls.Load() != 12 {
+		t.Fatalf("cache not coalesced %d %d", remoteCalls.Load(), githubCalls.Load())
 	}
 	p := s.snapshot.Projects[0]
 	if p.SyncState != "up_to_date" || p.LastDeployStatus != "success" || p.LastDeployDurationMs != 4800 {
@@ -298,21 +252,26 @@ func TestOverviewCacheConcurrency(t *testing.T) {
 	}
 	now = now.Add(time.Second)
 	s.Overview(context.Background(), true)
-	if healthCalls.Load() != 24 || githubCalls.Load() != 12 {
-		t.Fatal("force should refresh health, but respect GitHub 15s")
+	if remoteCalls.Load() != 2 || githubCalls.Load() != 12 {
+		t.Fatal("force should refresh remote deployments, but respect GitHub 15s")
 	}
 	now = now.Add(31 * time.Second)
 	s.Overview(context.Background(), false)
-	if healthCalls.Load() != 36 || githubCalls.Load() != 12 {
+	if remoteCalls.Load() != 3 || githubCalls.Load() != 12 {
 		t.Fatal("snapshot TTL independent of GitHub TTL")
 	}
 	now = now.Add(time.Second)
+	remoteUnavailable.Store(true)
 	s.Overview(context.Background(), true)
-	if healthCalls.Load() != 48 || githubCalls.Load() != 24 {
+	if remoteCalls.Load() != 4 || githubCalls.Load() != 24 {
 		t.Fatal("force did not refresh GitHub after 15s")
 	}
+	active := s.snapshot.Projects[11]
+	if active.Tag != "v2" || active.RunID != "123" || active.LastDeployStatus != "failed" || len(s.snapshot.History) != 2 || !s.snapshot.AgentHostStatusStale {
+		t.Fatalf("remote deployment aggregation: %+v", s.snapshot)
+	}
 	raw, _ = json.Marshal(s.snapshot)
-	for _, secret := range []string{"health_url", "HealthURL", "legacy_app", root} {
+	for _, secret := range []string{"health_url", "HealthURL", "legacy_app", "do not return raw error", root} {
 		if strings.Contains(string(raw), secret) {
 			t.Fatalf("private metadata leaked: %s", secret)
 		}

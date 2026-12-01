@@ -227,13 +227,14 @@ func login(t *testing.T, server *httptest.Server) *http.Client {
 }
 func TestCentralLoginAndLiveAdminRole(t *testing.T) {
 	a, server, provider := setup(t)
+	a.Status = &fakeStatus{}
 	client := login(t, server)
 	status, me := request(t, client, "GET", server.URL+"/api/content/me", "")
 	if status != 200 || me["role"] != "admin" || me["source"] != "fastcas" || me["session"] != "" {
 		t.Fatalf("identity response: %d %#v", status, me)
 	}
 	id := store.String(me["accountId"])
-	for _, route := range []string{"/api/admin/me", "/api/admin/keys"} {
+	for _, route := range []string{"/api/admin/me", "/api/admin/keys", "/api/admin/deployments"} {
 		status, _ = request(t, client, "GET", server.URL+route, "")
 		if status != 200 {
 			t.Fatalf("central administrator denied %s: %d", route, status)
@@ -256,6 +257,10 @@ func TestCentralLoginAndLiveAdminRole(t *testing.T) {
 	status, _ = request(t, client, "GET", server.URL+"/api/admin/keys", "")
 	if status != 403 {
 		t.Fatalf("downgraded administrator retained access: %d", status)
+	}
+	status, _ = request(t, client, "GET", server.URL+"/api/admin/deployments", "")
+	if status != 403 {
+		t.Fatalf("downgraded administrator retained deployment access: %d", status)
 	}
 	second := login(t, server)
 	status, me = request(t, second, "GET", server.URL+"/api/content/me", "")
