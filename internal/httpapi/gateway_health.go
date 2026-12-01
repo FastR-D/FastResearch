@@ -3,8 +3,10 @@ package httpapi
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"os/exec"
 	"time"
 )
@@ -49,6 +51,9 @@ func serveGatewayHealth(w http.ResponseWriter, r *http.Request, endpoint string)
 func serveInsightHealth(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), time.Second)
 	defer cancel()
-	err := exec.CommandContext(ctx, "systemctl", "--user", "is-active", "--quiet", "fastinsight-feishu.service").Run()
-	writeHealth(w, err == nil)
+	command := exec.CommandContext(ctx, "systemctl", "--user", "is-active", "--quiet", "fastinsight-feishu.service")
+	// FastDeploy starts the app with a clean environment, including no user bus settings.
+	runtimeDir := fmt.Sprintf("/run/user/%d", os.Getuid())
+	command.Env = append(command.Environ(), "XDG_RUNTIME_DIR="+runtimeDir, "DBUS_SESSION_BUS_ADDRESS=unix:path="+runtimeDir+"/bus")
+	writeHealth(w, command.Run() == nil)
 }
