@@ -6,9 +6,9 @@ toolchain go1.26.8
 
 require (
 	github.com/FastR-D/FastCAS/sdk/go v0.1.3
-	github.com/coreos/go-oidc/v3 v3.21.0
+	github.com/coreos/go-oidc/v3 v3.22.0
 	github.com/joho/godotenv v1.5.1
-	github.com/mattn/go-sqlite3 v1.14.53
+	github.com/mattn/go-sqlite3 v1.14.55
 	golang.org/x/oauth2 v0.38.0
 )
 
