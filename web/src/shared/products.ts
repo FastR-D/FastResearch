@@ -179,6 +179,7 @@ export const products: Product[] = [
 
 export const productHref = (id: string) => `${import.meta.env.BASE_URL}intro/${id}`
 export const workspaceHref = `${import.meta.env.BASE_URL}workspace`
+export const resourcesHref = `${import.meta.env.BASE_URL}ai-resources`
 export function launchHref(product: Product) {
   if (product.href) return product.href.startsWith('/') ? `${(import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')}${product.href}` : product.href
   if (product.tool) return `${workspaceHref}?tool=${product.tool}`

@@ -1,8 +1,8 @@
 import { Button } from '@fastrd/ui-react'
-import { ArrowUpRight, ChevronDown, FlaskConical, Menu, X } from 'lucide-react'
+import { ArrowUpRight, BookOpen, ChevronDown, FlaskConical, Menu, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { text as t } from '../../shared/copy'
-import { productHref, products, workspaceHref, type Product } from '../../shared/products'
+import { productHref, products, resourcesHref, workspaceHref, type Product } from '../../shared/products'
 import { BrandLink } from '../../shared/ui/BrandLink'
 
 type ChapterLink = { label: string; chapter: number }
@@ -45,13 +45,16 @@ export default function PromoNavigation({ product, chapters, active, onChapter }
     }}>{label}</a>
   ))
 
-  return <nav ref={navigation} className="story-nav" aria-label={t('promo.navigationAria')}>
+  return <nav ref={navigation} className={`story-nav${chapters.length ? '' : ' story-nav--plain'}`} aria-label={t('promo.navigationAria')}>
     <div className="story-nav-inner">
       <BrandLink className="story-brand" href={import.meta.env.BASE_URL} name={product?.name} Icon={product?.Icon ?? FlaskConical} />
-      <div className="story-nav-links">{chapterLinks()}</div>
+      {chapters.length > 0 && <div className="story-nav-links">{chapterLinks()}</div>}
       <div className="story-nav-actions">
         <a className="story-nav-workspace fastui-button fastui-button--secondary" href={workspaceHref}>
           {t('promo.navigation.workspace')}<ArrowUpRight size={15} aria-hidden="true" />
+        </a>
+        <a className="story-nav-resource fastui-button fastui-button--secondary" href={resourcesHref} aria-label={t('promo.navigation.resources')}>
+          <BookOpen size={15} aria-hidden="true" /><span>{t('promo.navigation.resources')}</span>
         </a>
         <Button ref={trigger} variant="secondary" className="story-menu-toggle" aria-label={t(open ? 'promo.navigation.closeMenu' : 'promo.navigation.openMenu')} aria-controls="story-menu" aria-expanded={open} onClick={() => setOpen(value => !value)}>
           <span>{t('promo.navigation.products')}</span>
@@ -61,7 +64,7 @@ export default function PromoNavigation({ product, chapters, active, onChapter }
       </div>
     </div>
     <div id="story-menu" className="story-menu" hidden={!open}>
-      <div className="story-menu-chapters" role="group" aria-label={t('promo.navigation.sections')}>{chapterLinks(true)}</div>
+      {chapters.length > 0 && <div className="story-menu-chapters" role="group" aria-label={t('promo.navigation.sections')}>{chapterLinks(true)}</div>}
       <a className="story-menu-home" href={import.meta.env.BASE_URL} aria-current={product ? undefined : 'page'}>
         <FlaskConical size={18} aria-hidden="true" />{t('promo.navigation.home')}<ArrowUpRight size={15} aria-hidden="true" />
       </a>

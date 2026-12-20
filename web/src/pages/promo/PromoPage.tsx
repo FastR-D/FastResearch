@@ -21,7 +21,7 @@ type Chapter = {
   image?: string
   imageAlt?: string
   note?: string
-  directory?: boolean
+  moreTools?: boolean
   gallery?: boolean
   figure?: boolean
   highlights?: boolean
@@ -35,7 +35,7 @@ const rootChapters: Chapter[] = [
   { label: t('promo.chapters.read.label'), eyebrow: t('promo.chapters.read.eyebrow'), title: [t('promo.chapters.read.title.1'), t('promo.chapters.read.title.2')], description: t('promo.chapters.read.description'), apps: ['read'], image: 'promo/module-read-static.webp', imageAlt: t('promo.chapters.read.imageAlt'), points: [t('promo.chapters.read.points.1'), t('promo.chapters.read.points.2'), t('promo.chapters.read.points.3')] },
   { label: t('promo.chapters.express.label'), eyebrow: t('promo.chapters.express.eyebrow'), title: [t('promo.chapters.express.title.1'), t('promo.chapters.express.title.2')], description: t('promo.chapters.express.description'), apps: ['write', 'ppt', 'figure'], image: 'promo/module-write-static.webp', imageAlt: t('promo.chapters.express.imageAlt') },
   { label: t('promo.chapters.advance.label'), eyebrow: t('promo.chapters.advance.eyebrow'), title: [t('promo.chapters.advance.title.1'), t('promo.chapters.advance.title.2')], description: t('promo.chapters.advance.description'), apps: ['task', 'lab', 'cas'], steps: [t('promo.chapters.advance.steps.1'), t('promo.chapters.advance.steps.2'), t('promo.chapters.advance.steps.3'), t('promo.chapters.advance.steps.4')], note: t('promo.chapters.advance.note') },
-  { label: t('promo.chapters.begin.label'), eyebrow: t('promo.chapters.begin.eyebrow'), title: [t('promo.chapters.begin.title.1'), t('promo.chapters.begin.title.2')], description: t('promo.chapters.begin.description'), directory: true },
+  { label: t('promo.chapters.begin.label'), eyebrow: t('promo.chapters.begin.eyebrow'), title: [t('promo.chapters.begin.title.1'), t('promo.chapters.begin.title.2')], description: t('promo.chapters.begin.description'), moreTools: true },
 ]
 
 function appChapters(product: Product): Chapter[] {
@@ -77,7 +77,8 @@ function ProductImage({ src, alt }: { src: string; alt: string }) {
 
 export default function PromoPage({ product }: { product?: Product }) {
   const chapters = useMemo(() => product ? appChapters(product) : rootChapters, [product])
-  const { active, moving, navigate, containerRef: scrollRef } = useScreenJourney(chapters.length)
+  const simple = !product
+  const { active, moving, navigate, containerRef: scrollRef } = useScreenJourney(chapters.length, simple)
   const labels = useMemo(() => chapters.map(chapter => chapter.label), [chapters])
   const primaryHref = product ? launchHref(product) : workspaceHref
   const primaryLabel = product ? product.actionLabel ?? t(product.id === 'ui' ? 'promo.viewUIDocs' : 'promo.startProduct', { name: product.name }) : t('promo.enterWorkspace')
@@ -90,12 +91,7 @@ export default function PromoPage({ product }: { product?: Product }) {
         { label: t('promo.navigation.path'), chapter: chapters.length - 2 },
         { label: t('promo.navigation.getStarted'), chapter: chapters.length - 1 },
       ]
-    : [
-        { label: t('promo.navigation.start'), chapter: 0 },
-        { label: t('promo.navigation.journey'), chapter: 1 },
-        { label: t('promo.navigation.directory'), chapter: chapters.length - 1 },
-      ]
-  const navActive = product || active === 0 || isLastChapter ? active : 1
+    : []
   const nextHref = isLastChapter ? product ? import.meta.env.BASE_URL : '#chapter-0' : `#chapter-${active + 1}`
   const nextLabel = isLastChapter ? t(product ? 'promo.backToOverview' : 'promo.backToStart') : t(active === 0 ? 'promo.explore' : 'promo.nextChapter')
 
@@ -105,7 +101,7 @@ export default function PromoPage({ product }: { product?: Product }) {
     document.querySelector('meta[name="description"]')?.setAttribute('content', product?.description ?? rootChapters[0].description)
   }, [product])
 
-  return <div className={`story-page promo-page${product ? ' story-page--product' : ''}`} data-fastui-theme="light" data-fastui-density="touch" data-active-screen={active} data-moving={moving} onClick={event => {
+  return <div className={`story-page promo-page${product ? ' story-page--product' : ' story-page--home'}`} data-fastui-theme="light" data-fastui-density="touch" data-active-screen={active} data-moving={moving} onClick={event => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     const anchor = (event.target as Element).closest<HTMLAnchorElement>('a[href^="#chapter-"]')
     const index = anchor?.getAttribute('href')?.match(/^#chapter-(\d+)$/)?.[1]
@@ -114,32 +110,36 @@ export default function PromoPage({ product }: { product?: Product }) {
     navigate(Number(index))
   }}>
     <a className="story-skip" href="#story-content">{t('site.skip')}</a>
-    <PromoNavigation product={product} chapters={navLinks} active={navActive} onChapter={navigate} />
+    <PromoNavigation product={product} chapters={navLinks} active={active} onChapter={navigate} />
 
-    <main id="story-content" ref={scrollRef} className="story-scroll" tabIndex={0} aria-busy={moving} aria-label={product ? t('promo.product.journeyAria', { name: product.name }) : t('promo.journeyAria')}>
-      <JourneyTrail labels={labels} active={active} />
-      {chapters.map((chapter, index) => <section key={index} id={`chapter-${index}`} data-chapter={index} inert={active !== index} aria-labelledby={`chapter-title-${index}`} className={`story-screen ${active === index ? 'is-active' : ''} ${chapter.directory ? 'story-screen--directory' : ''} ${chapter.gallery ? 'story-screen--gallery' : ''} ${index === 0 ? 'story-screen--hero' : ''} ${index === 1 && product ? 'story-screen--features' : ''} ${index === chapters.length - 1 ? 'story-screen--last' : ''}`}>
-        <div className="story-grid">
-          <div className="story-copy">
-            <div className="story-eyebrow"><Badge>{chapter.eyebrow}</Badge></div>
-            {index === 0 ? <h1 tabIndex={-1} id={`chapter-title-${index}`}>{chapter.title[0]}<br /><em>{chapter.title[1]}</em></h1> : <h2 tabIndex={-1} id={`chapter-title-${index}`}>{chapter.title[0]}<br /><em>{chapter.title[1]}</em></h2>}
-            <p className="story-description">{chapter.description}</p>
-            {chapter.points && <ul className="story-points">{chapter.points.map(point => <li key={point}><Check size={14} aria-hidden="true" />{point}</li>)}</ul>}
-            {chapter.apps && <div className="story-app-links">{chapter.apps.map(id => { const app = products.find(item => item.id === id)!; return <a className="fastui-card" key={id} href={productHref(id)}><app.Icon size={17} aria-hidden="true" /><span>{app.name}<small>{app.category}</small></span><ArrowUpRight size={14} aria-hidden="true" /></a> })}</div>}
-            {!chapter.gallery && <div className="story-actions"><a className="story-button fastui-button fastui-button--primary" href={primaryHref}>{primaryLabel}<ArrowUpRight size={17} aria-hidden="true" /></a></div>}
-            {chapter.note && <p className="story-note">{chapter.note}</p>}
+    <main id="story-content" ref={scrollRef} className={`story-scroll${simple ? ' story-scroll--scrub' : ''}`} tabIndex={0} aria-busy={moving} aria-label={product ? t('promo.product.journeyAria', { name: product.name }) : t('promo.journeyAria')}>
+      {!simple && <JourneyTrail labels={labels} active={active} />}
+      <div className={simple ? 'story-stage' : 'story-flow'}>
+        {chapters.map((chapter, index) => <section key={index} id={`chapter-${index}`} data-chapter={index} inert={active !== index} aria-labelledby={`chapter-title-${index}`} className={`story-screen ${active === index ? 'is-active' : ''} ${chapter.gallery ? 'story-screen--gallery' : ''} ${index === 0 ? 'story-screen--hero' : ''} ${index === 1 && product ? 'story-screen--features' : ''} ${index === chapters.length - 1 ? 'story-screen--last' : ''}`}>
+          <div className="story-grid">
+            <div className="story-copy">
+              <div className="story-eyebrow"><Badge>{chapter.eyebrow}</Badge></div>
+              {index === 0 ? <h1 tabIndex={-1} id={`chapter-title-${index}`}>{chapter.title[0]}<br /><em>{chapter.title[1]}</em></h1> : <h2 tabIndex={-1} id={`chapter-title-${index}`}>{chapter.title[0]}<br /><em>{chapter.title[1]}</em></h2>}
+              <p className="story-description">{chapter.description}</p>
+              {chapter.points && <ul className="story-points">{chapter.points.map(point => <li key={point}><Check size={14} aria-hidden="true" />{point}</li>)}</ul>}
+              {chapter.apps && <div className="story-app-links">{chapter.apps.map(id => { const app = products.find(item => item.id === id)!; return <a className="fastui-card" key={id} href={productHref(id)}><app.Icon size={17} aria-hidden="true" /><span>{app.name}<small>{app.category}</small></span><ArrowUpRight size={14} aria-hidden="true" /></a> })}</div>}
+              {simple
+                ? chapter.moreTools && <div className="story-actions"><a className="story-button fastui-button fastui-button--primary" href={workspaceHref}>{t('promo.moreTools')}<ArrowUpRight size={17} aria-hidden="true" /></a></div>
+                : !chapter.gallery && <div className="story-actions"><a className="story-button fastui-button fastui-button--primary" href={primaryHref}>{primaryLabel}<ArrowUpRight size={17} aria-hidden="true" /></a></div>}
+              {chapter.note && <p className="story-note">{chapter.note}</p>}
+            </div>
+            {(!simple || !chapter.moreTools) && <div className={`story-visual ${chapter.image ? 'story-visual--media' : ''}`}>
+              {chapter.gallery ? <PPTComparisonGallery /> : chapter.figure ? <div className="story-figure-preview"><FigurePreview /></div> : chapter.harnessConnection ? <HarnessConnection /> : chapter.highlights && product ? <ProductHighlights product={product} details={index !== 0} /> : <>
+                {!chapter.image && !chapter.steps && <div className="story-route-copy"><span>{t('promo.routeEyebrow')}</span><strong>{product?.promise ?? <>{t('promo.routeTitle.1')}<br />{t('promo.routeTitle.2')}</>}</strong></div>}
+                {chapter.image && <ProductImage src={chapter.image} alt={chapter.imageAlt ?? t('promo.media.defaultAlt', { name: product?.name ?? t('site.name') })} />}
+                {chapter.steps && <Card className="story-steps-card"><CardBody className="story-steps-body"><ol className="story-steps">{chapter.steps.map((step, i) => <li key={step}><span>{i + 1}</span><strong>{step}</strong></li>)}</ol></CardBody></Card>}
+              </>}
+            </div>}
           </div>
-          <div className={`story-visual ${chapter.image ? 'story-visual--media' : ''}`}>
-            {chapter.gallery ? <PPTComparisonGallery /> : chapter.figure ? <div className="story-figure-preview"><FigurePreview /></div> : chapter.harnessConnection ? <HarnessConnection /> : chapter.highlights && product ? <ProductHighlights product={product} details={index !== 0} /> : chapter.directory ? <div className="story-directory" aria-label={t('promo.directoryAria')}>{products.map(app => <a className="fastui-card" key={app.id} href={productHref(app.id)}><span className="story-directory-icon"><app.Icon size={21} strokeWidth={1.5} aria-hidden="true" /></span><span><strong>{app.name}</strong><small>{app.category}</small></span><ArrowUpRight size={15} aria-hidden="true" /></a>)}</div> : <>
-
-              {!chapter.image && !chapter.steps && <div className="story-route-copy"><span>{t('promo.routeEyebrow')}</span><strong>{product?.promise ?? <>{t('promo.routeTitle.1')}<br />{t('promo.routeTitle.2')}</>}</strong></div>}
-              {chapter.image && <ProductImage src={chapter.image} alt={chapter.imageAlt ?? t('promo.media.defaultAlt', { name: product?.name ?? t('site.name') })} />}
-              {chapter.steps && <Card className="story-steps-card"><CardBody className="story-steps-body"><ol className="story-steps">{chapter.steps.map((step, i) => <li key={step}><span>{i + 1}</span><strong>{step}</strong></li>)}</ol></CardBody></Card>}
-            </>}
-          </div>
-        </div>
-        <div className="story-screen-meta"><span>{product?.name ?? t('site.name')} / {chapter.label}</span><span>0{index + 1} — 0{chapters.length}</span></div>
-      </section>)}
+          <div className="story-screen-meta"><span>{product?.name ?? t('site.name')} / {chapter.label}</span><span>0{index + 1} — 0{chapters.length}</span></div>
+        </section>)}
+      </div>
+      {simple && <div className="story-scroll-spacer" style={{ height: `${(chapters.length - 1) * 100}%` }} aria-hidden="true" />}
     </main>
     <nav className="story-pager" aria-label={t('promo.chaptersAria')} style={{ '--chapter-progress': active / (chapters.length - 1) } as CSSProperties}>
       {chapters.map((chapter, index) => <a key={index} href={`#chapter-${index}`} aria-label={t('promo.chapterAria', { index: index + 1, label: chapter.label })} aria-current={index === active ? 'step' : undefined} className={`${index <= active ? 'is-reached' : ''} ${index === active ? 'is-current' : ''}`}><span className="story-pager-dot" /><span className="story-pager-label">{chapter.label}</span></a>)}

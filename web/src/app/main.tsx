@@ -24,6 +24,7 @@ function ActivityTelemetry() {
 
 const AnalyticsPage = lazy(() => import('../features/analytics/AnalyticsPage'))
 const StatusPage = lazy(() => import('../features/status/StatusPage'))
+const ResourcesPage = lazy(() => import('../features/resources/ResourcesPage'))
 const App = lazy(() => import('../features/workspace/WorkspacePage'))
 const PromoPage = lazy(() => import('../pages/promo/PromoPage'))
 
@@ -54,7 +55,7 @@ if (callback) {
     <StrictMode>
       <ActivityTelemetry />
       <Suspense fallback={<main role="status">{t('common.loading')}</main>}>
-      {relativePath === '/analytics' ? <AnalyticsPage /> : relativePath === '/status' ? <StatusPage /> : isWorkspace ? <App /> : isProductPage ? <PromoPage product={product} /> : <main className="route-not-found"><h1>{t('site.notFound.title')}</h1><p>{t('site.notFound.description')}</p><a href={import.meta.env.BASE_URL}>{t('site.overview')}</a><a href={workspaceHref}>{t('site.workspace')}</a></main>}
+      {relativePath === '/analytics' ? <AnalyticsPage /> : relativePath === '/status' ? <StatusPage /> : relativePath === '/ai-resources' ? <ResourcesPage /> : isWorkspace ? <App /> : isProductPage ? <PromoPage product={product} /> : <main className="route-not-found"><h1>{t('site.notFound.title')}</h1><p>{t('site.notFound.description')}</p><a href={import.meta.env.BASE_URL}>{t('site.overview')}</a><a href={workspaceHref}>{t('site.workspace')}</a></main>}
       </Suspense>
     </StrictMode>,
   )

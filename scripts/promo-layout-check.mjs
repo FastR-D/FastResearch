@@ -53,8 +53,8 @@ async function auditViewport(width, height) {
             if (!link.contains(hit)) result.push(`covered action: ${label(link)}`)
           }
           const copy = section.querySelector('.story-copy').getBoundingClientRect()
-          const visual = section.querySelector('.story-visual').getBoundingClientRect()
-          if (visual.width && visual.height && copy.left < visual.right && copy.right > visual.left && copy.top < visual.bottom && copy.bottom > visual.top) result.push('copy and visual overlap')
+          const visual = section.querySelector('.story-visual')?.getBoundingClientRect()
+          if (visual && visual.width && visual.height && copy.left < visual.right && copy.right > visual.left && copy.top < visual.bottom && copy.bottom > visual.top) result.push('copy and visual overlap')
           if (document.documentElement.scrollWidth > innerWidth) result.push('horizontal overflow')
           const root = document.querySelector('.story-scroll')
           if (Math.abs(root.scrollTop - root.clientHeight * Number(section.dataset.chapter)) > 1) result.push('chapter no longer fills one viewport')
@@ -65,7 +65,7 @@ async function auditViewport(width, height) {
 
         // Visible card pixels must not change when the copy's blur is removed.
         // This catches the original bug even though the scrim ignores pointer events.
-        const sample = width === 768 && ((route === '' && [1, 4, 5].includes(chapter)) || (route === 'figure' && chapter === 1) || (route === 'ppt' && chapter === 2))
+        const sample = width === 768 && ((route === '' && [1, 2, 3, 4].includes(chapter)) || (route === 'figure' && chapter === 1) || (route === 'ppt' && chapter === 2))
         if (sample && !issues.length) {
           await active.locator('img').evaluateAll(images => Promise.all(images.map(img => { img.loading = 'eager'; return img.decode().catch(() => {}) })))
           const card = active.locator('.story-media, .story-steps, .story-directory a, .story-figure-preview .fastui-card, .ppt-gallery-choices button').first()

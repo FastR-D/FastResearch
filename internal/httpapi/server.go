@@ -241,7 +241,7 @@ func (a *Server) static(w http.ResponseWriter, r *http.Request) error {
 	file := filepath.Join(a.Config.StaticDir, filepath.FromSlash(cleaned))
 	info, e := os.Stat(file)
 	if e != nil || info.IsDir() {
-		if cleaned != "/" && cleaned != "/workspace" && cleaned != "/status" && cleaned != "/analytics" && cleaned != "/intro" && !strings.HasPrefix(cleaned, "/intro/") {
+		if cleaned != "/" && cleaned != "/workspace" && cleaned != "/status" && cleaned != "/analytics" && cleaned != "/ai-resources" && cleaned != "/intro" && !strings.HasPrefix(cleaned, "/intro/") {
 			return fail(404, "页面不存在")
 		}
 		file = filepath.Join(a.Config.StaticDir, "index.html")

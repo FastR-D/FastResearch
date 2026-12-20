@@ -69,8 +69,25 @@ try {
       const image = page.locator(`#chapter-${index} img`)
       if (await image.count()) await image.evaluate(img => img.decode())
     }
-    assert.equal(await page.locator('.story-directory a').count(), apps.length)
-    for (const id of apps) assert.equal(await page.locator(`.story-directory a[href="${new URL(`intro/${id}`, origin).pathname}"]`).count(), 1)
+    assert.equal(await page.locator('.story-nav-links').count(), 0)
+    assert.equal(await page.locator('.story-menu-chapters').count(), 0)
+    const resourceLink = page.locator('.story-nav-resource')
+    assert.equal(await resourceLink.count(), 1)
+    assert.equal(await resourceLink.getAttribute('aria-label'), copy['promo.navigation.resources'])
+    assert.equal(await resourceLink.evaluate(el => el.textContent.trim()), copy['promo.navigation.resources'])
+    assert.equal(new URL(await resourceLink.getAttribute('href'), origin).pathname, new URL('ai-resources', origin).pathname)
+    assert.equal(await page.locator('.story-directory').count(), 0)
+    assert.equal(await page.locator('.story-visual').count(), 5)
+    for (const [index, asset] of [[1, 'module-news-static.webp'], [2, 'module-read-static.webp'], [3, 'module-write-static.webp']]) {
+      const preview = page.locator(`#chapter-${index} .story-visual img`)
+      assert.equal(await preview.count(), 1)
+      assert.ok((await preview.getAttribute('src')).includes(asset))
+    }
+    assert.equal(await page.locator('#chapter-4 .story-steps li').count(), 4)
+    const moreTools = page.locator('#chapter-5 .story-actions a')
+    assert.equal(await moreTools.count(), 1)
+    assert.equal((await moreTools.innerText()).trim(), copy['promo.moreTools'])
+    assert.equal(new URL(await moreTools.getAttribute('href'), origin).pathname, workspaceUrl.pathname)
     const menu = page.getByRole('button', { name: '打开产品菜单' })
     await menu.click()
     await page.locator('#story-menu').waitFor({ state: 'visible' })
@@ -78,18 +95,12 @@ try {
     assert.equal(await page.locator('#story-menu').isVisible(), false)
     assert.equal(await menu.evaluate(el => document.activeElement === el), true)
     await chapter(page, 0)
-    // A real wheel movement advances one complete screen, regardless of delta.
-    await page.locator('.story-scroll').hover({ position: { x: width / 2, y: 500 } })
-    await page.mouse.wheel(0, 900)
-    await page.waitForFunction(() => document.querySelector('.story-page').dataset.activeScreen === '1' && document.querySelector('.story-page').dataset.moving === 'false')
-    assert.equal(await page.locator('.story-scroll').evaluate(el => el.scrollTop), await page.locator('.story-scroll').evaluate(el => el.clientHeight))
-    await chapter(page, 0)
     if ([390, 1440].includes(width)) {
       await page.screenshot({ path: path.join(output, `home-${width}.png`) })
       await chapter(page, 2)
       await page.screenshot({ path: path.join(output, `read-chapter-${width}.png`) })
       await chapter(page, 5)
-      await page.screenshot({ path: path.join(output, `directory-${width}.png`) })
+      await page.screenshot({ path: path.join(output, `more-tools-${width}.png`) })
     }
     // An unrelated stale cookie must not redirect the public product homepage.
     await context.addCookies([{ name: 'fr_session', value: 'non-sensitive-fixture', url: origin.origin }])
@@ -102,10 +113,34 @@ try {
     assert.equal(await page.getByRole('button', { name: '切换语言' }).count(), 0)
     assert.equal(await page.locator('html').getAttribute('lang'), 'zh-CN')
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
-    results.push({ page: 'home/workspace', width, language: 'Chinese', chapters: 6, overflow: false, menu: 'Escape/focus', wheel: 'one gesture / one screen', footer: 'removed' })
+    results.push({ page: 'home/workspace', width, language: 'Chinese', chapters: 6, overflow: false, menu: 'Escape/focus', wheel: 'scroll-driven module transition', footer: 'removed' })
     await context.close()
     console.log(`ok home + workspace / ${width}px`)
   }
+
+  // Scrolling drives the overview's rise-and-fade module replacement continuously.
+  const motion = await guestContext({ viewport: { width: 1440, height: 900 } })
+  const motionPage = await motion.newPage()
+  motionPage.on('pageerror', error => errors.push(error.message))
+  await motionPage.goto(origin.href, { waitUntil: 'networkidle' })
+  await motionPage.locator('.story-scroll').hover({ position: { x: 720, y: 500 } })
+  await motionPage.mouse.wheel(0, 180)
+  await motionPage.waitForFunction(() => Number(document.querySelector('#chapter-0').style.opacity) < 1 && Number(document.querySelector('#chapter-1').style.opacity) > 0)
+  const scrub = await motionPage.evaluate(() => ({
+    active: document.querySelector('.story-page').dataset.activeScreen,
+    first: Number(document.querySelector('#chapter-0').style.opacity),
+    second: Number(document.querySelector('#chapter-1').style.opacity),
+    offset: document.querySelector('#chapter-1').style.transform,
+    scrollTop: document.querySelector('.story-scroll').scrollTop,
+  }))
+  assert.equal(scrub.active, '0')
+  assert.ok(scrub.scrollTop > 0 && scrub.first > 0 && scrub.first < 1)
+  assert.ok(scrub.second > 0 && scrub.second < 1)
+  assert.match(scrub.offset, /translate3d\(0px, [1-9][\d.]*%, 0px\)/)
+  await motionPage.mouse.wheel(0, 700)
+  await motionPage.waitForFunction(() => document.querySelector('.story-page').dataset.activeScreen === '1')
+  await motion.close()
+  results.push({ page: 'home', width: 1440, interaction: 'continuous scroll-driven rise and fade' })
 
   for (const width of [390, 1440]) for (const id of apps) {
     const context = await guestContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce' })
@@ -165,6 +200,18 @@ try {
   }
   await page.goto(`${workspaceUrl}?view=insight`, { waitUntil: 'networkidle' })
   assert.equal(await page.getByRole('region', { name: 'FASTINSIGHT · 学术文献速递', exact: true }).isVisible(), true)
+  await page.goto(origin.href, { waitUntil: 'networkidle' })
+  await page.locator('.story-nav-resource').click()
+  await page.waitForURL(url => url.pathname === new URL('ai-resources', origin).pathname)
+  await page.getByRole('heading', { level: 1, name: copy['resources.title'] }).waitFor()
+  assert.equal(await page.locator('html').getAttribute('lang'), 'zh-CN')
+  assert.equal(await page.title(), copy['resources.documentTitle'])
+  const resourcesText = await page.locator('main').innerText()
+  for (const expected of [copy['resources.purchase.title'], copy['resources.purchase.description'], copy['resources.relay.title'], copy['resources.relay.hewei.name'], copy['resources.relay.hewei.point1'], copy['resources.relay.hewei.disclosure'], copy['resources.relay.hewei.point2'], copy['resources.relay.coderelay.name'], copy['resources.relay.coderelay.pros'], copy['resources.relay.coderelay.cons'], copy['resources.relay.dieqiyun.name'], copy['resources.relay.dieqiyun.pros'], copy['resources.relay.dieqiyun.cons']]) assert.ok(resourcesText.includes(expected), `resource page shows ${expected}`)
+  assert.equal(await page.getByRole('link', { name: 'priceai.cc' }).getAttribute('href'), 'http://priceai.cc')
+  assert.equal(await page.getByRole('link', { name: 'openprice.cc' }).getAttribute('href'), 'http://openprice.cc')
+  assert.equal(await page.getByRole('link', { name: copy['resources.relay.dieqiyun.domain'] }).getAttribute('href'), 'http://www.dieqiyun.top')
+  assert.equal(await page.getByRole('link', { name: copy['resources.back'] }).getAttribute('href'), origin.pathname)
   await page.goto(new URL('intro/unknown', origin).href, { waitUntil: 'networkidle' })
   assert.equal(await page.locator('.route-not-found').isVisible(), true)
   await page.close()
@@ -189,7 +236,7 @@ try {
   assert.equal(await offlinePage.locator('#chapter-1 .story-button').isVisible(), true)
   await offline.close()
   assert.deepEqual(errors, [])
-  console.log('ok routes, legacy links, tool deep links, Chinese-only UI, reduced motion, scoped theme, image fallback')
+  console.log('ok routes, legacy links, tool deep links, AI resource page, Chinese-only UI, reduced motion, scoped theme, image fallback')
 } finally {
   await browser.close()
   writeFileSync(path.join(output, 'results.json'), JSON.stringify({ results, errors }, null, 2))

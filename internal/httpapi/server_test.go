@@ -348,7 +348,7 @@ func TestOriginBoundaryLogoutAndStaticRoutes(t *testing.T) {
 	if resp.StatusCode != 403 {
 		t.Fatal("cross-site mutation allowed")
 	}
-	for _, p := range []string{"/", "/workspace", "/intro/write", "/intro/agenthost"} {
+	for _, p := range []string{"/", "/workspace", "/intro/write", "/intro/agenthost", "/ai-resources"} {
 		resp, e = client.Get(server.URL + p)
 		if e != nil {
 			t.Fatal(e)

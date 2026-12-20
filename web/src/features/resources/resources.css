@@ -1,0 +1,80 @@
+.resources-page {
+  background:
+    radial-gradient(ellipse at 82% 4%, color-mix(in srgb, var(--fastui-ai) 10%, transparent), transparent 52%),
+    var(--fastui-page);
+}
+.resources-hero { padding-block: 4px 2px; }
+.resources-index {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 10px;
+  background: var(--fastui-ai-soft);
+  color: var(--fastui-ai);
+  font: 600 12px var(--fastui-font-mono);
+  letter-spacing: .04em;
+}
+.resources-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border-radius: 11px;
+  background: var(--fastui-ai-soft);
+  color: var(--fastui-ai);
+}
+.resources-icon--small { width: 34px; height: 34px; border-radius: 10px; }
+.resources-intro { display: flex; align-items: flex-start; gap: 12px; }
+.resources-intro p { color: var(--fastui-text); line-height: 1.8; }
+.resources-link-card {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  min-height: 68px;
+  padding: 12px 14px;
+  color: var(--fastui-text);
+  text-decoration: none;
+  transition: border-color 160ms var(--fastui-ease), background-color 160ms var(--fastui-ease), box-shadow 160ms var(--fastui-ease);
+}
+.resources-link-card:hover {
+  border-color: var(--fastui-primary);
+  background: var(--fastui-selected);
+  box-shadow: var(--fastui-shadow-paper);
+}
+.resources-link-card:focus-visible,
+.resources-domain:focus-visible { outline: 2px solid var(--fastui-focus); outline-offset: 2px; }
+.resources-domain-name { display: block; font-size: 14px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.resources-link-card small { display: block; margin-top: 2px; color: var(--fastui-secondary); font-size: 11px; }
+.resources-arrow {
+  flex: none;
+  color: var(--fastui-secondary);
+  transition: transform 160ms var(--fastui-ease), color 160ms var(--fastui-ease);
+}
+.resources-link-card:hover .resources-arrow { color: var(--fastui-primary); transform: translate(2px, -2px); }
+.resources-relay-card { height: 100%; }
+.resources-relay-card .fastui-card-header { align-items: center; }
+.resources-domain {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  max-width: 100%;
+  color: var(--fastui-secondary);
+  font: 500 12px var(--fastui-font-mono);
+  overflow-wrap: anywhere;
+}
+a.resources-domain { color: var(--fastui-focus); }
+.resources-notes { display: grid; gap: 10px; list-style: none; margin: 0; padding: 0; color: var(--fastui-secondary); }
+.resources-notes li { display: flex; align-items: flex-start; gap: 8px; line-height: 1.75; }
+.resources-notes svg { margin-top: 4px; flex: none; color: var(--fastui-ai); }
+.resources-disclosure { color: var(--fastui-warning); font-weight: 600; }
+.resources-traits { display: grid; gap: 10px; margin: 0; }
+.resources-trait { display: grid; gap: 6px; padding: 10px 12px; border-radius: 10px; background: var(--fastui-page); }
+.resources-trait dt { display: flex; }
+.resources-trait dd { margin: 0; color: var(--fastui-text); line-height: 1.7; overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) {
+  .resources-link-card, .resources-arrow { transition: none; }
+}

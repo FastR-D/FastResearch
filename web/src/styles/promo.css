@@ -326,6 +326,7 @@ html.promo-route, html.promo-route body, html.promo-route #root { height: 100%; 
   margin-inline: auto;
   gap: 14px;
 }
+.story-nav--plain .story-nav-inner { grid-template-columns: minmax(0, 1fr) auto; }
 .story-nav .story-brand { width: max-content; gap: 10px; color: var(--story-ink); font-weight: 650; }
 .story-nav .story-brand-mark { width: 32px; height: 32px; border-radius: 10px; }
 .story-nav-links {
@@ -356,7 +357,7 @@ html.promo-route, html.promo-route body, html.promo-route #root { height: 100%; 
   font-weight: 650;
 }
 .story-nav-actions { display: flex; align-items: center; justify-self: end; gap: 6px; }
-.story-nav-actions :is(.story-nav-workspace, .story-menu-toggle) {
+.story-nav-actions :is(.story-nav-workspace, .story-nav-resource, .story-menu-toggle) {
   min-height: 40px;
   min-width: 40px;
   height: 40px;
@@ -516,7 +517,9 @@ html.promo-route, html.promo-route body, html.promo-route #root { height: 100%; 
   .story-nav-inner { width: calc(100% - 28px); height: 53px; }
   .story-nav .story-brand { gap: 7px; }
   .story-nav .story-brand-mark { width: 30px; height: 30px; }
-  .story-menu-toggle > span, .story-menu-chevron { display: none; }
+  .story-menu-toggle > span, .story-menu-chevron, .story-nav-resource > span { display: none; }
+  .story-nav-actions { gap: 4px; }
+  .story-nav-actions :is(.story-nav-resource, .story-nav-workspace, .story-menu-toggle) { padding: 0 8px; }
   .story-menu-mobile-icon { display: block; }
   .story-menu { right: 10px; width: calc(100vw - 20px); padding: 8px; max-height: min(76svh, 580px); }
   .story-menu-products { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -535,6 +538,9 @@ html.promo-route, html.promo-route body, html.promo-route #root { height: 100%; 
   .story-harness-layer { padding: 5px 8px; gap: 3px; }
   .story-harness-layer > div { gap: 4px 9px; }
   .story-harness-layer strong { font-size: 12px; }
+}
+@media (max-width: 380px) {
+  .story-nav-workspace > svg { display: none; }
 }
 @media (max-height: 740px) and (max-width: 640px), (max-height: 500px) {
   .story-highlights-body p { display: none; }
@@ -564,3 +570,44 @@ html.promo-route, html.promo-route body, html.promo-route #root { height: 100%; 
   .story-pager-next > span { display: none; }
   .story-screen--features .story-harness-body { padding: 0 12px 10px; }
 }
+
+.story-page--product .story-flow { height: 100%; }
+
+/* FastResearch overview: single-column modules that cross-fade upward with scroll. */
+.story-page--home {
+  background: radial-gradient(ellipse at 78% 12%, color-mix(in srgb, var(--story-tint) 46%, transparent), transparent 56%), var(--fastui-page);
+}
+.story-page--home .story-scroll--scrub {
+  overflow-y: auto;
+  overflow-x: hidden;
+  scroll-snap-type: none;
+  scroll-behavior: auto;
+  touch-action: pan-y;
+  overscroll-behavior-y: contain;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.story-page--home .story-scroll--scrub::-webkit-scrollbar { display: none; }
+.story-page--home .story-stage {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+.story-page--home .story-stage > .story-screen {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  min-height: 0;
+  max-height: none;
+  display: flex;
+  align-items: center;
+  background: transparent;
+  visibility: hidden;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.story-page--home .story-scroll-spacer { width: 100%; pointer-events: none; }
