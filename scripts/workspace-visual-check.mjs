@@ -23,6 +23,10 @@ try {
     await context.route('**/api/workspace/apps/*/launch', route => route.fulfill({ contentType: 'text/html', body: '<p>Application launch fixture</p>' }))
     const page = await context.newPage()
     page.on('pageerror', error => errors.push(error.message))
+    await page.route('**/assets/WorkspacePage-*.js', async route => {
+      await new Promise(resolve => setTimeout(resolve, 180))
+      await route.continue()
+    })
     let roster = { keywords: ['Agent', 'Security'], members: [{ id: 'm1', name: '研究员', feishu_open_id: 'ou_test' }], directions: [{ id: 'd1', name: '原方向', keywords: ['Agent'], owners: [{ id: 'm1', name: '研究员', feishu_open_id: 'ou_test' }] }] }
     let revision = 'v1'
     let saved = null
@@ -96,7 +100,10 @@ try {
       if (width < 768 && await page.getByRole('button', { name: '工具导航', exact: true }).getAttribute('aria-expanded') === 'false') await page.getByRole('button', { name: '工具导航', exact: true }).click()
       await page.locator('#workspace-sidebar').getByRole('button', { name: label, exact: false }).click()
     }
-    await page.goto(origin + '/workspace?tool=fast-news', { waitUntil: 'networkidle' })
+    await page.goto(origin + '/workspace?tool=fast-news', { waitUntil: 'domcontentloaded' })
+    await page.locator('.route-loading__card').waitFor({ state: 'visible' })
+    assert.match(await page.locator('#route-loading-title').innerText(), /正在进入\s*FastNews/)
+    assert.equal(await page.locator('.route-loading__progress').count(), 1)
     await page.getByRole('region', { name: 'FastNews 个人动态', exact: true }).getByText(longText, { exact: true }).first().waitFor()
     await assertLayout()
     const header = page.locator('header')

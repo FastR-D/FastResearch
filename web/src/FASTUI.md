@@ -22,6 +22,8 @@
 
 工作台顶栏保持单行，访客点击「登录」直接跳转 `/api/auth/fastcas/login?next=...`，保留当前路径与查询参数；任务、信箱和动态中的登录操作复用该行为，不再弹出中间登录框。CAS 未启用时提示原因。移动端由菜单按钮打开左侧可滚动抽屉，可通过关闭按钮、遮罩或 Escape 关闭；选择页面后聚焦主内容并复位主区域滚动。团队进度在移动端纵向展示所有成员的任务，在桌面端使用可切换成员的双栏。`?tool=fast-read` 选中工具，`?view=today|insight|team` 打开辅助页面，支持刷新、前进和返回。个人 Key、管理员、FastCAS、分发名册和信箱保留认证边界；应用动态与任务统一读取 `/api/workspace/apps/{id}/activity`。目录的 `capabilities` 控制动态和任务展示，`AppTasksPanel` 不包含 FastTask 专用 API。工具标题和进入按钮同排，统计块统一左侧标签、右侧大号粗体蓝色数字。CAS 会话在到期前自动续签，保留工具、视图和任务应用选择。
 
+路由模块加载期间展示 FastUI 卡片、对应工具图标、应用名称和原生加载进度条。页面背景、状态颜色、字样和进度动效沿用 FastUI 语义 token 与减少动效规则；首次工作台加载由浏览器验收脚本人为延迟工作台模块进行检查。
+
 ## 产品页
 
 产品总页位于 `/`，各应用介绍位于 `/intro/短名称`。`PromoPage.tsx` 按需加载 `styles/promo.css`。`PromoNavigation.tsx` 共享产品顶栏，桌面展示章节与当前项，窄屏在产品菜单中展示章节。`JourneyTrail.tsx` 与 `use-screen-journey.ts` 提供中文整屏切换、章节锚点和减少动效支持。视觉按 HeroUI 的语义表面与操作层级组织，组件继续使用 FastUI Card、Badge、Button。FastFigure 能力章展示方法图示意，FastHarness 能力章展示科研应用、本机桥接和本机 CLI 的关系。`products.ts` 维护应用结构和入口，展示文案在 `web/src/i18n.json` 修改，`copy.ts` 提供读取和插值。
